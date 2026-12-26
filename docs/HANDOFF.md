@@ -59,3 +59,11 @@ node tools/preview.mjs
 - Beta 版尚未提供 16 種其他 UI 語系，轉正前須一次補齊並跑 Persona QA。
 - 尚未做實機 iOS/Android 觸控與鍵盤驗證、正式站 GoatCounter 入帳查證及 Google Search Console 驗證。
 - `history/index.json` 為空陣列 `[]`（首發尚無舊版）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T14:36:48.512Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/bp-log（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/bp-log/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs bp-log --sync --queue` 投遞至 `webApps` 待合批收錄。
