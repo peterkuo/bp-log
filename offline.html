@@ -1,0 +1,3289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f6f4ef">
+  <meta name="description" content="BP Log — a private, ad-free offline blood pressure and heart rate log with AHA staging, 722 averages, trend chart, and printable doctor reports.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="BP Log — Blood Pressure &amp; Heart Rate Log">
+  <meta property="og:description" content="Free, private, offline blood pressure log with AHA staging, 722 protocol averages, JSON backup, and one-click printable doctor reports.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BP Log">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>BP Log</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f6f4ef;
+  --surface: #fffefa;
+  --surface-soft: #f0eee7;
+  --ink: #232d28;
+  --ink-muted: #5a6660;
+  --accent: #2b5b52;
+  --accent-hover: #214a42;
+  --line: #e2dfd5;
+  --line-strong: #cfcbc0;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --tap-min: 44px;
+  --aha-normal: #245b42;
+  --aha-normal-bg: #e6f2ec;
+  --aha-elevated: #7c560d;
+  --aha-elevated-bg: #f8efd9;
+  --aha-stage1: #984410;
+  --aha-stage1-bg: #fae9dc;
+  --aha-stage2: #8f2525;
+  --aha-stage2-bg: #f9e3e3;
+  --aha-crisis: #6e1420;
+  --aha-crisis-bg: #f3d4d8;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px; }
+}
+@media (min-width: 900px) {
+  :root { --top-gap: 22px; }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right, 0px))
+           max(24px, env(safe-area-inset-bottom, 0px))
+           max(14px, env(safe-area-inset-left, 0px));
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.app-shell {
+  width: min(100%, 66rem);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px;
+}
+
+.brand-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-mark {
+  color: var(--accent);
+  flex: 0 0 auto;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.meta-line {
+  font-size: 0.8rem;
+  line-height: 1.2;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+.byline {
+  opacity: 0.82;
+}
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.14s ease, opacity 0.14s ease;
+}
+
+button:active { filter: brightness(0.92); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.icon-btn {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.icon-btn:hover { background: var(--surface-soft); }
+
+.btn-primary {
+  background: var(--accent);
+  color: #fffefa;
+  font-weight: 600;
+  padding: 10px 18px;
+  min-height: 48px;
+}
+.btn-primary:hover { background: var(--accent-hover); }
+
+.btn-secondary {
+  background: var(--surface-soft);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  font-weight: 500;
+  padding: 8px 14px;
+}
+.btn-secondary:hover { background: #e6e3da; }
+
+.btn-subtle {
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  white-space: nowrap;
+}
+.btn-subtle:hover { background: var(--surface); }
+
+.btn-danger {
+  background: #f9ecec;
+  color: #8f2525;
+  border: 1px solid #e7c8c8;
+  font-weight: 600;
+  padding: 8px 14px;
+}
+.btn-danger:hover { background: #f3dada; }
+
+.btn-icon-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.sample-banner,
+.error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+}
+.sample-banner {
+  background: #eceae2;
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+}
+.error-banner {
+  background: var(--aha-stage2-bg);
+  border: 1px solid #dfb6b6;
+  color: var(--aha-stage2);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .workspace {
+    grid-template-columns: 23rem minmax(0, 1fr);
+    gap: 18px;
+  }
+  .entry-card {
+    position: sticky;
+    top: 18px;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  min-width: 0;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.card-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.card-sub {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+}
+
+.slot-toggle,
+.range-tabs {
+  display: inline-flex;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+  gap: 2px;
+}
+
+.seg-btn {
+  min-width: 44px;
+  min-height: 38px;
+  padding: 4px 11px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.seg-btn[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px #00000012;
+}
+@media (max-width: 600px) {
+  .seg-btn { min-height: 44px; padding: 6px 10px; }
+  .app-shell { gap: 10px; }
+  .card { padding: 12px; }
+  .card-head { margin-bottom: 8px; }
+  .sample-banner { padding: 6px 10px; font-size: 0.82rem; gap: 6px; }
+  .sample-banner .btn-subtle { min-height: 44px; padding: 4px 10px; font-size: 0.82rem; }
+  .input-wrap input { font-size: 1.55rem; }
+  .live-aha { margin-top: 8px; padding: 6px 10px; min-height: 44px; font-size: 0.84rem; }
+  .more-details { margin-top: 6px; }
+  .more-details summary { padding: 4px 0; min-height: 44px; }
+  .entry-actions { margin-top: 8px; }
+  .avg-hero { margin-bottom: 8px; }
+  .avg-splits { gap: 6px; }
+  .avg-chip { padding: 6px 8px; }
+  .progress-wrap { margin-top: 8px; }
+}
+
+.vitals-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.vital-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.vital-label {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vital-label small {
+  color: var(--ink-muted);
+  font-size: 0.74rem;
+}
+
+.input-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px 4px;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.input-wrap:focus-within {
+  border-color: var(--accent);
+  background: #fff;
+}
+
+.input-wrap input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+}
+.input-wrap input:focus { outline: none; }
+.input-wrap input::placeholder { color: #b5b5ab; font-weight: 500; }
+.input-wrap input::-webkit-outer-spin-button,
+.input-wrap input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.unit {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  text-align: center;
+  line-height: 1.1;
+}
+
+.live-aha {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 44px;
+  font-size: 0.88rem;
+}
+.aha-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #b5b8b4;
+  flex: 0 0 auto;
+}
+.aha-text { font-weight: 600; }
+.aha-hint {
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  margin-inline-start: auto;
+}
+
+.live-aha[data-level="normal"], .aha-pill[data-level="normal"] {
+  background: var(--aha-normal-bg); color: var(--aha-normal); border-color: #c2dfd0;
+}
+.live-aha[data-level="normal"] .aha-dot { background: var(--aha-normal); }
+
+.live-aha[data-level="elevated"], .aha-pill[data-level="elevated"] {
+  background: var(--aha-elevated-bg); color: var(--aha-elevated); border-color: #ead3a0;
+}
+.live-aha[data-level="elevated"] .aha-dot { background: var(--aha-elevated); }
+
+.live-aha[data-level="stage1"], .aha-pill[data-level="stage1"] {
+  background: var(--aha-stage1-bg); color: var(--aha-stage1); border-color: #ecc8ac;
+}
+.live-aha[data-level="stage1"] .aha-dot { background: var(--aha-stage1); }
+
+.live-aha[data-level="stage2"], .aha-pill[data-level="stage2"] {
+  background: var(--aha-stage2-bg); color: var(--aha-stage2); border-color: #e4b6b6;
+}
+.live-aha[data-level="stage2"] .aha-dot { background: var(--aha-stage2); }
+
+.live-aha[data-level="crisis"], .aha-pill[data-level="crisis"] {
+  background: var(--aha-crisis-bg); color: var(--aha-crisis); border-color: #d99ba4;
+}
+.live-aha[data-level="crisis"] .aha-dot { background: var(--aha-crisis); }
+
+.aha-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.form-error {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--aha-stage2-bg);
+  color: var(--aha-stage2);
+  font-size: 0.86rem;
+}
+
+.more-details {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.more-details summary {
+  padding: 10px 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.more-details summary::-webkit-details-marker { display: none; }
+.more-details summary::before {
+  content: "+";
+  display: inline-block;
+  width: 18px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.more-details[open] summary::before { content: "−"; }
+
+.details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 10px;
+}
+
+.details-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.5rem;
+  gap: 8px;
+}
+
+.field-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  min-width: 0;
+}
+.field-label input,
+.field-label select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 8px 10px;
+  font-size: 0.94rem;
+}
+
+.entry-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.entry-actions .btn-primary { flex: 1; }
+
+.summary-head { align-items: flex-start; }
+
+.avg-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.avg-main {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.avg-num {
+  font-size: clamp(2rem, 6vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.avg-slash {
+  font-size: clamp(1.5rem, 4.5vw, 2.1rem);
+  color: var(--ink-muted);
+  margin: 0 2px;
+}
+.avg-unit {
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+  margin-inline-start: 6px;
+}
+
+.avg-splits {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 520px) {
+  .avg-splits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.avg-chip {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.chip-label {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+.avg-chip strong {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-wrap {
+  margin-top: 12px;
+}
+.progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+.progress-text {
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-box {
+  width: 100%;
+  overflow: hidden;
+}
+.trend-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 250px;
+}
+.chart-pt { cursor: pointer; }
+.chart-pt:focus-visible { outline: 2px solid var(--accent); }
+
+.chart-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+}
+.swatch-sys { background: var(--accent); }
+.swatch-dia { background: #536d65; }
+.swatch-band { height: 10px; background: #245b421f; border: 1px solid #b9cfc4; }
+.chart-inspect {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.count-label {
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 28rem;
+  overflow-y: auto;
+}
+.history-empty {
+  margin: 8px 0;
+  color: var(--ink-muted);
+  font-size: 0.92rem;
+}
+.day-group-head {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  padding: 2px 0 6px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.entry-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid #eeebe3;
+  flex-wrap: wrap;
+}
+.entry-row:last-child { border-bottom: 0; }
+
+.entry-meta {
+  min-width: 4.5rem;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.entry-val {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 1 1 10rem;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.entry-bp {
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.entry-hr {
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.entry-note {
+  flex: 1 1 100%;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+  padding-inline-start: 0;
+}
+.sample-tag {
+  font-size: 0.72rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+  border: 1px solid var(--line);
+}
+.entry-btns {
+  display: inline-flex;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+.mini-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 10px;
+  font-size: 0.82rem;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.mini-btn:hover { background: #e6e3da; }
+.mini-btn.del { color: #8f2525; }
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* Dialogs */
+dialog {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px;
+  width: min(94vw, 32rem);
+  max-height: 88dvh;
+  overflow: auto;
+  box-shadow: 0 20px 50px #1e28232e;
+}
+dialog::backdrop { background: #1e282366; }
+
+.report-dialog { width: min(96vw, 48rem); }
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.dialog-head h2 { margin: 0; font-size: 1.15rem; }
+
+.help-top-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.lang-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  color: var(--ink);
+}
+.help-caption {
+  margin: 6px 0 12px;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.help-section {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+.help-section h3,
+.help-dialog h3 {
+  margin: 12px 0 4px;
+  font-size: 0.96rem;
+}
+.help-section p,
+.help-dialog p {
+  margin: 4px 0 10px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+.help-data-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+
+#update[hidden] { display: none; }
+#update {
+  display: inline-block;
+  margin-top: 12px;
+  max-width: 100%;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.9rem;
+}
+#offline {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  padding: 10px 14px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+#offline small { color: var(--ink-muted); }
+#installPwaBtn { margin-top: 10px; width: 100%; }
+
+#versions {
+  margin-block: 12px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+.current-version { font-weight: 600; font-size: 0.92rem; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li {
+  display: flex; align-items: center; gap: 6px; padding: 8px 0;
+  border-top: 1px solid var(--line); flex-wrap: wrap;
+}
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.84rem; color: var(--ink-muted); }
+#pastVersions a, #allVersions {
+  display: flex; align-items: center; justify-content: center; font: inherit; color: inherit;
+  background: var(--surface-soft); border: 1px solid var(--line); text-decoration: none;
+  padding: 8px 12px; border-radius: 10px; min-width: 48px; min-height: 44px;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; }
+#allVersions { width: 100%; margin-top: 6px; }
+
+footer {
+  border-top: 1px solid var(--line-strong);
+  margin-top: 18px;
+  padding-top: 12px;
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
+
+/* Report Preview & Print Sheet */
+.report-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  gap: 10px;
+  align-items: end;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+@media (max-width: 680px) {
+  .report-controls { grid-template-columns: 1fr; }
+}
+
+.report-sheet {
+  background: #fff;
+  color: #1f2421;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px;
+  font-size: 0.86rem;
+}
+.report-sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 2px solid #2b5b52;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+.report-sheet-head h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.report-meta {
+  font-size: 0.82rem;
+  color: #4f5954;
+  text-align: end;
+}
+.report-profile {
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  background: #f6f4ef;
+  border-radius: 6px;
+}
+.report-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+@media (max-width: 600px) {
+  .report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.report-kpi {
+  border: 1px solid #dad7ce;
+  border-radius: 8px;
+  padding: 8px;
+}
+.report-kpi span { display: block; font-size: 0.75rem; color: #56615c; }
+.report-kpi strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.report-dist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.report-chart-wrap {
+  border: 1px solid #e2dfd5;
+  border-radius: 8px;
+  padding: 8px;
+  margin-bottom: 12px;
+}
+.report-table-wrap { overflow-x: auto; }
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.report-table th,
+.report-table td {
+  border: 1px solid #d7d4cb;
+  padding: 6px 8px;
+  text-align: start;
+  vertical-align: top;
+}
+.report-table th {
+  background: #f2f0ea;
+  font-weight: 700;
+}
+.report-disclaimer {
+  margin: 12px 0 0;
+  font-size: 0.76rem;
+  color: #5c6660;
+}
+
+.print-only-sheet { display: none; }
+
+/* Top-layer toast with Undo support (R098/R099) */
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 26rem);
+  display: none;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 8px 24px #00000033;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open,
+#toast.show {
+  display: flex;
+  opacity: 1;
+  pointer-events: auto;
+}
+#toastUndoBtn {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #fffefa;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Dedicated A4 / Letter Clinical Print Layout */
+@media print {
+  @page { margin: 12mm; size: auto; }
+  body {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .app-shell,
+  dialog,
+  #toast {
+    display: none !important;
+  }
+  .print-only-sheet {
+    display: block !important;
+    width: 100%;
+  }
+  .print-only-sheet .report-sheet {
+    border: 0;
+    padding: 0;
+    border-radius: 0;
+  }
+  .report-table tr { break-inside: avoid; }
+  .report-chart-wrap { break-inside: avoid; }
+  .aha-pill {
+    border-width: 1px !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="brand-row">
+          <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5" opacity="0.28"/>
+            <polyline points="4.5 12.5 8 12.5 9.8 9.2 12.2 15.8 14.5 8 16.5 12.5 19.5 12.5"/>
+          </svg>
+          <h1 class="brand-title" data-text="appTitle">BP Log</h1>
+        </div>
+        <div class="meta-line" dir="ltr"><span id="version">v001 · Beta</span> <span class="byline">by TaiOne</span></div>
+      </div>
+      <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="sampleBanner" class="sample-banner" hidden>
+      <span data-text="sampleBanner">Showing 7-day sample data so you can explore right away.</span>
+      <button id="clearSampleBtn" class="btn-subtle" type="button" data-text="clearSample">Clear sample</button>
+    </div>
+
+    <div id="runtimeErrorBanner" class="error-banner" hidden role="alert">
+      <span data-text="errRuntime">Something unexpected happened. Your saved data is safe—try reloading.</span>
+      <button id="reloadBtn" class="btn-subtle" type="button" data-text="reloadBtn">Reload</button>
+    </div>
+
+    <main class="workspace">
+      <section class="card entry-card" aria-labelledby="entryHeading">
+        <div class="card-head">
+          <h2 id="entryHeading" data-text="entryTitle">New reading</h2>
+          <div class="slot-toggle" role="group" aria-label="Session">
+            <button id="slotAmBtn" class="seg-btn" type="button" aria-pressed="true" data-text="slotAm">Morning</button>
+            <button id="slotPmBtn" class="seg-btn" type="button" aria-pressed="false" data-text="slotPm">Evening</button>
+          </div>
+        </div>
+
+        <form id="bpForm" novalidate>
+          <div class="vitals-grid" dir="ltr">
+            <label class="vital-field" for="sysInput">
+              <span class="vital-label"><strong data-text="sysLabel">SYS</strong> <small data-text="sysSub">Systolic</small></span>
+              <div class="input-wrap">
+                <input id="sysInput" type="number" inputmode="numeric" min="40" max="300" step="1" placeholder="118" autocomplete="off" required>
+                <span class="unit" data-text="unitMmhg">mmHg</span>
+              </div>
+            </label>
+            <label class="vital-field" for="diaInput">
+              <span class="vital-label"><strong data-text="diaLabel">DIA</strong> <small data-text="diaSub">Diastolic</small></span>
+              <div class="input-wrap">
+                <input id="diaInput" type="number" inputmode="numeric" min="30" max="200" step="1" placeholder="76" autocomplete="off" required>
+                <span class="unit" data-text="unitMmhg">mmHg</span>
+              </div>
+            </label>
+            <label class="vital-field vital-pulse" for="pulseInput">
+              <span class="vital-label"><strong data-text="pulseLabel">Pulse</strong> <small data-text="pulseSub">Optional</small></span>
+              <div class="input-wrap">
+                <input id="pulseInput" type="number" inputmode="numeric" min="25" max="240" step="1" placeholder="68" autocomplete="off">
+                <span class="unit" data-text="unitBpm">bpm</span>
+              </div>
+            </label>
+          </div>
+
+          <div id="liveAha" class="live-aha" data-level="idle" aria-live="polite">
+            <span class="aha-dot" aria-hidden="true"></span>
+            <span id="liveAhaText" class="aha-text" data-text="awaitingInput">Enter SYS / DIA to classify</span>
+            <span id="liveAhaHint" class="aha-hint"></span>
+          </div>
+
+          <p id="formError" class="form-error" role="alert" hidden></p>
+
+          <details id="moreDetails" class="more-details">
+            <summary data-text="moreDetails">Time, arm &amp; note</summary>
+            <div class="details-body">
+              <div class="details-row">
+                <label class="field-label" for="timeInput">
+                  <span data-text="timeLabel">Date &amp; time</span>
+                  <input id="timeInput" type="datetime-local">
+                </label>
+                <label class="field-label arm-field" for="armSelect">
+                  <span data-text="armLabel">Arm</span>
+                  <select id="armSelect">
+                    <option value="left" data-text="armLeft">Left</option>
+                    <option value="right" data-text="armRight">Right</option>
+                  </select>
+                </label>
+              </div>
+              <label class="field-label" for="noteInput">
+                <span data-text="noteLabel">Note</span>
+                <input id="noteInput" type="text" maxlength="140" data-placeholder="notePlaceholder" placeholder="e.g. rested 5 min, after meds" autocomplete="off">
+              </label>
+            </div>
+          </details>
+
+          <div class="entry-actions">
+            <button id="saveBtn" class="btn-primary" type="submit" data-text="saveReading">Save reading</button>
+            <button id="cancelEditBtn" class="btn-secondary" type="button" hidden data-text="cancelEdit">Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <div class="right-col">
+        <section class="card summary-card" aria-labelledby="protocolHeading">
+          <div class="card-head summary-head">
+            <div>
+              <h2 id="protocolHeading" data-text="protocolTitle">722 Average</h2>
+              <p class="card-sub" data-text="protocolSub">7 days · Morning &amp; evening · 2 readings each</p>
+            </div>
+            <button id="printBtn" class="btn-secondary btn-icon-label" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9V3h12v6"/>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                <rect x="6" y="14" width="12" height="7"/>
+              </svg>
+              <span data-text="printReport">Doctor report</span>
+            </button>
+          </div>
+
+          <div id="summaryContent">
+            <div class="avg-hero">
+              <div class="avg-main" dir="ltr">
+                <span id="avg722Sys" class="avg-num">--</span><span class="avg-slash">/</span><span id="avg722Dia" class="avg-num">--</span>
+                <span class="avg-unit" data-text="unitMmhg">mmHg</span>
+              </div>
+              <span id="avg722Badge" class="aha-pill" data-level="idle" hidden></span>
+            </div>
+
+            <div class="avg-splits">
+              <div class="avg-chip">
+                <span class="chip-label" data-text="morningAvg">Morning</span>
+                <strong id="avgAm" dir="ltr">--/--</strong>
+              </div>
+              <div class="avg-chip">
+                <span class="chip-label" data-text="eveningAvg">Evening</span>
+                <strong id="avgPm" dir="ltr">--/--</strong>
+              </div>
+              <div class="avg-chip">
+                <span class="chip-label" data-text="pulseAvg">Pulse</span>
+                <strong id="avgPulse" dir="ltr">--</strong>
+              </div>
+              <div class="avg-chip">
+                <span class="chip-label" data-text="ppLabel">Pulse pressure</span>
+                <strong id="avgPp" dir="ltr">--</strong>
+              </div>
+            </div>
+
+            <div class="progress-wrap">
+              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="14" aria-valuenow="0" id="progressBar">
+                <div id="progressFill" class="progress-fill"></div>
+              </div>
+              <p id="progressText" class="progress-text"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card chart-card" aria-labelledby="chartHeading">
+          <div class="card-head">
+            <h2 id="chartHeading" data-text="chartTitle">Trend</h2>
+            <div class="range-tabs" role="group" aria-label="Date range">
+              <button id="range7Btn" class="seg-btn" type="button" data-range="7" aria-pressed="true" data-text="range7">7d</button>
+              <button id="range14Btn" class="seg-btn" type="button" data-range="14" aria-pressed="false" data-text="range14">14d</button>
+              <button id="range30Btn" class="seg-btn" type="button" data-range="30" aria-pressed="false" data-text="range30">30d</button>
+              <button id="rangeAllBtn" class="seg-btn" type="button" data-range="all" aria-pressed="false" data-text="rangeAll">All</button>
+            </div>
+          </div>
+          <div id="chartBox" class="chart-box"></div>
+          <div class="chart-legend">
+            <span class="legend-item"><i class="swatch swatch-sys"></i><span data-text="legendSys">SYS</span></span>
+            <span class="legend-item"><i class="swatch swatch-dia"></i><span data-text="legendDia">DIA</span></span>
+            <span class="legend-item"><i class="swatch swatch-band"></i><span data-text="legendTarget">Target &lt;120/80</span></span>
+            <span id="chartInspect" class="chart-inspect" data-text="chartTapHint">Tap a point to inspect reading.</span>
+          </div>
+        </section>
+
+        <section class="card history-card" aria-labelledby="historyHeading">
+          <div class="card-head">
+            <h2 id="historyHeading" data-text="historyTitle">Readings</h2>
+            <span id="historyCount" class="count-label"></span>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </section>
+
+        <section class="card backup-card" aria-labelledby="backupHeading">
+          <div class="card-head">
+            <h2 id="backupHeading" data-text="backupTitle">Backup &amp; export</h2>
+          </div>
+          <p class="card-sub" data-text="backupHint">All data stays only on this device. Back up JSON regularly.</p>
+          <div class="backup-actions">
+            <button id="exportJsonBtn" class="btn-secondary" type="button" data-text="exportJson">Backup JSON</button>
+            <button id="importJsonBtn" class="btn-secondary" type="button" data-text="importJson">Restore JSON</button>
+            <button id="exportCsvBtn" class="btn-secondary" type="button" data-text="exportCsv">Export CSV</button>
+            <input id="importJsonInput" type="file" accept="application/json,.json" hidden>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="reportDialog" class="report-dialog" aria-labelledby="reportHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="reportHeading" data-text="reportDialogTitle">Doctor Visit Report</h2>
+      <button id="closeReport" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <div class="report-controls">
+      <label class="field-label" for="reportNameInput">
+        <span data-text="reportNameLabel">Name / label (optional, local only)</span>
+        <input id="reportNameInput" type="text" maxlength="80" data-placeholder="reportNamePlaceholder" placeholder="e.g. Alex Chen" autocomplete="off">
+      </label>
+      <label class="field-label" for="reportNoteInput">
+        <span data-text="reportNoteLabel">Clinic / medication note (optional)</span>
+        <input id="reportNoteInput" type="text" maxlength="140" data-placeholder="reportNotePlaceholder" placeholder="e.g. Morning lisinopril 10 mg" autocomplete="off">
+      </label>
+      <button id="doPrintBtn" class="btn-primary" type="button" data-text="reportPrintBtn">Print / Save PDF</button>
+    </div>
+    <div id="reportPreview" class="report-preview"></div>
+  </dialog>
+
+  <dialog id="helpDialog" class="help-dialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-top-row">
+      <label class="lang-row" for="language">
+        <span data-text="language">Language</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
+      <button id="shareBtn" class="btn-secondary btn-icon-label" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="18" cy="5" r="3"/>
+          <circle cx="6" cy="12" r="3"/>
+          <circle cx="18" cy="19" r="3"/>
+          <line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/>
+          <line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/>
+        </svg>
+        <span data-text="shareApp">Share BP Log</span>
+      </button>
+    </div>
+    <p class="help-caption" data-text="shareHelp">Copies or shares only the app link. Your health readings are never included.</p>
+
+    <section class="help-section">
+      <p data-text="guideIntro"></p>
+      <h3 data-text="guide722Title">What is 722?</h3>
+      <p data-text="guide722Body"></p>
+      <h3 data-text="guideAhaTitle">AHA categories</h3>
+      <p data-text="guideAhaBody"></p>
+      <h3 data-text="guidePrivacyTitle">Privacy &amp; backup</h3>
+      <p data-text="guidePrivacyBody"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="guideDataTitle">Sample &amp; reset</h3>
+      <div class="help-data-actions">
+        <button id="loadSampleBtn" class="btn-secondary" type="button" data-text="loadSample">Load sample data</button>
+        <button id="clearAllBtn" class="btn-danger" type="button" data-text="clearAllData">Delete all readings</button>
+      </div>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=bp-log&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <section id="printOnlySheet" class="print-only-sheet" aria-hidden="true"></section>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// Beta bilingual dictionary (en + zh-TW). Full 18 UI locales deferred to GA per publishing.md.
+// Public directory names (tools/directory-names.json) contain all 18 locales.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "BP Log",
+    "appSubtitle": "Blood pressure & heart rate log",
+    "betaLabel": "Beta",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add. Turn on Open as Web App if shown.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install app or Add to Home screen. Follow the prompts.",
+    "installApp": "Install BP Log",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "shareApp": "Share BP Log",
+    "shareHelp": "Copies or shares only the app link. Your health readings are never included.",
+    "shareCopied": "App link copied.",
+    "shareText": "BP Log — free, private, ad-free offline blood pressure log with AHA staging, 722 averages, and printable doctor reports.",
+    "entryTitle": "New reading",
+    "editingTitle": "Edit reading",
+    "sysLabel": "SYS",
+    "sysSub": "Systolic",
+    "diaLabel": "DIA",
+    "diaSub": "Diastolic",
+    "pulseLabel": "Pulse",
+    "pulseSub": "Optional",
+    "unitMmhg": "mmHg",
+    "unitBpm": "bpm",
+    "slotLabel": "Session",
+    "slotAm": "Morning",
+    "slotPm": "Evening",
+    "moreDetails": "Time, arm & note",
+    "timeLabel": "Date & time",
+    "armLabel": "Arm",
+    "armLeft": "Left",
+    "armRight": "Right",
+    "noteLabel": "Note",
+    "notePlaceholder": "e.g. rested 5 min, after meds",
+    "saveReading": "Save reading",
+    "updateReading": "Save changes",
+    "cancelEdit": "Cancel",
+    "livePreviewLabel": "AHA level",
+    "awaitingInput": "Enter SYS / DIA to classify",
+    "ahaNormal": "Normal",
+    "ahaElevated": "Elevated",
+    "ahaStage1": "Stage 1 HTN",
+    "ahaStage2": "Stage 2 HTN",
+    "ahaCrisis": "Hypertensive crisis",
+    "ahaHintNormal": "Below 120 / 80 mmHg",
+    "ahaHintElevated": "120–129 and below 80 mmHg",
+    "ahaHintStage1": "130–139 or 80–89 mmHg",
+    "ahaHintStage2": "140+ or 90+ mmHg",
+    "ahaHintCrisis": "Over 180 / 120. Rest 5 min and recheck; seek urgent care if symptomatic.",
+    "errSys": "Enter systolic pressure between 40 and 300 mmHg.",
+    "errDia": "Enter diastolic pressure between 30 and 200 mmHg.",
+    "errOrder": "Systolic pressure must be higher than diastolic pressure.",
+    "errPulse": "Enter pulse between 25 and 240 bpm, or leave blank.",
+    "errTime": "Choose a valid date and time.",
+    "sampleBanner": "Showing 7-day sample data so you can explore right away.",
+    "clearSample": "Clear sample",
+    "loadSample": "Load sample data",
+    "savedToast": "Reading saved.",
+    "updatedToast": "Reading updated.",
+    "deletedToast": "Reading deleted.",
+    "clearedSampleToast": "Sample data cleared.",
+    "sampleLoadedToast": "7-day sample data loaded.",
+    "undo": "Undo",
+    "protocolTitle": "722 Average",
+    "protocolSub": "7 days · Morning & evening · 2 readings each",
+    "printReport": "Doctor report",
+    "morningAvg": "Morning",
+    "eveningAvg": "Evening",
+    "pulseAvg": "Pulse",
+    "progressDays": "{d}/7 days · {s}/14 sessions · {r} readings",
+    "protocolComplete": "Complete 722 week",
+    "protocolNoData": "Add readings to calculate your 722 average.",
+    "ppLabel": "Pulse pressure",
+    "chartTitle": "Trend",
+    "range7": "7d",
+    "range14": "14d",
+    "range30": "30d",
+    "rangeAll": "All",
+    "chartEmpty": "No readings in this range yet.",
+    "legendSys": "SYS",
+    "legendDia": "DIA",
+    "legendTarget": "Target <120/80",
+    "chartTapHint": "Tap a point to inspect reading.",
+    "historyTitle": "Readings",
+    "readingsCount": "{n} entries",
+    "historyEmpty": "No readings yet. Save your first measurement on the left, or load sample data from Help (?).",
+    "edit": "Edit",
+    "delete": "Delete",
+    "backupTitle": "Backup & export",
+    "exportJson": "Backup JSON",
+    "importJson": "Restore JSON",
+    "exportCsv": "Export CSV",
+    "backupHint": "All data stays only on this device. Back up JSON regularly.",
+    "exportJsonToast": "JSON backup downloaded.",
+    "exportCsvToast": "CSV exported.",
+    "importSuccessToast": "Imported {n} reading(s).",
+    "importSkippedToast": "Imported {n} reading(s); skipped {s} invalid.",
+    "errImportFormat": "That file is not a valid BP Log JSON backup.",
+    "reportDialogTitle": "Doctor Visit Report",
+    "reportNameLabel": "Name / label (optional, local only)",
+    "reportNamePlaceholder": "e.g. Alex Chen",
+    "reportNoteLabel": "Clinic / medication note (optional)",
+    "reportNotePlaceholder": "e.g. Morning lisinopril 10 mg",
+    "reportPrintBtn": "Print / Save PDF",
+    "reportPrintedAt": "Generated",
+    "reportPeriod": "Period",
+    "reportSummaryHeading": "Summary",
+    "reportDistHeading": "AHA Distribution",
+    "reportRangeLabel": "Range (SYS / DIA)",
+    "reportTableDate": "Date",
+    "reportTableAm": "Morning (AM)",
+    "reportTablePm": "Evening (PM)",
+    "reportTableAvg": "Daily avg",
+    "reportTableNote": "Notes",
+    "reportDisclaimer": "Personal log for clinic discussion only; not a medical diagnosis. Generated locally with zero cloud upload.",
+    "reportNoData": "No readings available for the selected range.",
+    "reportAll": "All dates",
+    "csvHeaders": "Date,Time,Session,SYS (mmHg),DIA (mmHg),Pulse (bpm),Arm,AHA Level,Note",
+    "guideIntro": "Log systolic, diastolic, and pulse readings locally with zero ads, zero login, and instant doctor-ready printouts.",
+    "guide722Title": "What is 722?",
+    "guide722Body": "Measure for 7 consecutive days, 2 times a day (within 1 hour after waking before meds/breakfast, and before bed), 2 readings each session 1 minute apart. Sit quietly for 5 minutes with arm supported at heart level.",
+    "guideAhaTitle": "AHA categories",
+    "guideAhaBody": "Normal: <120/80. Elevated: 120–129 and <80. Stage 1: 130–139 or 80–89. Stage 2: ≥140 or ≥90. Crisis: >180 or >120 (rest 5 min and recheck; seek medical care if unwell).",
+    "guidePrivacyTitle": "Privacy & backup",
+    "guidePrivacyBody": "Readings are saved only in this browser’s local storage. Use Backup JSON regularly, especially before clearing browser data. Download offline HTML to keep a self-contained copy.",
+    "guideDataTitle": "Sample & reset",
+    "clearAllData": "Delete all readings",
+    "clearAllConfirm": "Click again to delete all readings",
+    "allClearedToast": "All readings deleted.",
+    "errStorage": "Could not save locally (storage full or restricted). Export JSON to avoid data loss.",
+    "errRuntime": "Something unexpected happened. Your saved data is safe—try reloading.",
+    "reloadBtn": "Reload",
+    "sampleTag": "Sample"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "血壓手帳",
+    "appSubtitle": "血壓與心率健康手帳",
+    "betaLabel": "Beta",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」（有顯示「打開為網頁 App」請開啟）。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝應用程式」或「加到主畫面」，再依畫面提示操作。",
+    "installApp": "安裝到主畫面",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "shareApp": "分享血壓手帳",
+    "shareHelp": "只會分享這個工具的網址，絕不包含你的任何血壓紀錄或備註。",
+    "shareCopied": "已複製工具網址。",
+    "shareText": "血壓與心率健康手帳 — 免費、無廣告、離線本機保存，自動計算 AHA 分級與 722 均值，一鍵列印回診表。",
+    "entryTitle": "新增量測",
+    "editingTitle": "編輯紀錄",
+    "sysLabel": "收縮壓",
+    "sysSub": "SYS",
+    "diaLabel": "舒張壓",
+    "diaSub": "DIA",
+    "pulseLabel": "脈搏",
+    "pulseSub": "選填",
+    "unitMmhg": "mmHg",
+    "unitBpm": "bpm",
+    "slotLabel": "時段",
+    "slotAm": "早",
+    "slotPm": "晚",
+    "moreDetails": "時間、量測手臂與備註",
+    "timeLabel": "日期與時間",
+    "armLabel": "手臂",
+    "armLeft": "左手",
+    "armRight": "右手",
+    "noteLabel": "備註",
+    "notePlaceholder": "例：靜坐 5 分鐘、服藥後",
+    "saveReading": "儲存紀錄",
+    "updateReading": "儲存修改",
+    "cancelEdit": "取消編輯",
+    "livePreviewLabel": "AHA 分級",
+    "awaitingInput": "輸入收縮壓與舒張壓即時分級",
+    "ahaNormal": "正常",
+    "ahaElevated": "偏高",
+    "ahaStage1": "高血壓一期",
+    "ahaStage2": "高血壓二期",
+    "ahaCrisis": "危急偏高",
+    "ahaHintNormal": "低於 120 / 80 mmHg",
+    "ahaHintElevated": "120–129 且低於 80 mmHg",
+    "ahaHintStage1": "130–139 或 80–89 mmHg",
+    "ahaHintStage2": "140 以上或 90 以上 mmHg",
+    "ahaHintCrisis": "高於 180 / 120，請休息 5 分鐘後重測；若有不適請立即就醫。",
+    "errSys": "請輸入 40～300 mmHg 的收縮壓。",
+    "errDia": "請輸入 30～200 mmHg 的舒張壓。",
+    "errOrder": "收縮壓必須高於舒張壓。",
+    "errPulse": "請輸入 25～240 bpm 的脈搏，或留空。",
+    "errTime": "請選擇有效的日期與時間。",
+    "sampleBanner": "目前顯示 7 天範例資料，讓你打開就能體驗趨勢圖與 722 均值。",
+    "clearSample": "清空範例",
+    "loadSample": "載入範例資料",
+    "savedToast": "已儲存量測紀錄。",
+    "updatedToast": "已更新紀錄。",
+    "deletedToast": "已刪除紀錄。",
+    "clearedSampleToast": "已清空範例資料。",
+    "sampleLoadedToast": "已載入 7 天範例資料。",
+    "undo": "復原",
+    "protocolTitle": "722 均值",
+    "protocolSub": "連測 7 天 · 早晚 2 回 · 每次 2 遍",
+    "printReport": "列印回診表",
+    "morningAvg": "早",
+    "eveningAvg": "晚",
+    "pulseAvg": "脈搏",
+    "progressDays": "{d}/7 天 · {s}/14 時段 · {r} 筆",
+    "protocolComplete": "已達 722 完整一週",
+    "protocolNoData": "新增紀錄後自動計算 722 均值。",
+    "ppLabel": "脈壓差",
+    "chartTitle": "趨勢圖",
+    "range7": "7 天",
+    "range14": "14 天",
+    "range30": "30 天",
+    "rangeAll": "全部",
+    "chartEmpty": "這個區間尚無量測紀錄。",
+    "legendSys": "收縮壓",
+    "legendDia": "舒張壓",
+    "legendTarget": "理想 <120/80",
+    "chartTapHint": "點選圖上圓點可查看該筆數值。",
+    "historyTitle": "歷史紀錄",
+    "readingsCount": "共 {n} 筆",
+    "historyEmpty": "尚無紀錄。請從上方輸入第一筆量測，或到右上角「？」載入範例資料。",
+    "edit": "編輯",
+    "delete": "刪除",
+    "backupTitle": "備份與匯出",
+    "exportJson": "備份 JSON",
+    "importJson": "還原 JSON",
+    "exportCsv": "匯出 CSV",
+    "backupHint": "資料只保存在這台裝置，建議定期下載 JSON 備份。",
+    "exportJsonToast": "已下載 JSON 備份檔。",
+    "exportCsvToast": "已匯出 CSV 表格。",
+    "importSuccessToast": "已匯入 {n} 筆紀錄。",
+    "importSkippedToast": "已匯入 {n} 筆，略過 {s} 筆無效資料。",
+    "errImportFormat": "檔案格式不正確，請選擇本工具匯出的 JSON 備份檔。",
+    "reportDialogTitle": "回診血壓紀錄表",
+    "reportNameLabel": "姓名／代號（選填，僅留本機）",
+    "reportNamePlaceholder": "例：王小明",
+    "reportNoteLabel": "用藥／回診備註（選填）",
+    "reportNotePlaceholder": "例：每日早餐後降壓藥一顆",
+    "reportPrintBtn": "列印／另存 PDF",
+    "reportPrintedAt": "產生日期",
+    "reportPeriod": "統計區間",
+    "reportSummaryHeading": "均值摘要",
+    "reportDistHeading": "AHA 分級統計",
+    "reportRangeLabel": "範圍（收縮／舒張壓）",
+    "reportTableDate": "日期",
+    "reportTableAm": "早上（AM）",
+    "reportTablePm": "晚上（PM）",
+    "reportTableAvg": "當日均值",
+    "reportTableNote": "備註",
+    "reportDisclaimer": "本表僅供個人紀錄與回診討論參考，不構成醫療診斷；資料完全於本機產生，未曾上傳。",
+    "reportNoData": "此區間尚無可列印的紀錄。",
+    "reportAll": "全部日期",
+    "csvHeaders": "日期,時間,時段,收縮壓 (mmHg),舒張壓 (mmHg),脈搏 (bpm),手臂,AHA 分級,備註",
+    "guideIntro": "專為日常血壓追蹤打造的純淨手帳：免登入、零廣告、完全本機保存，自動計算 AHA 分級與 722 均值並一鍵列印回診表。",
+    "guide722Title": "什麼是 722 原則？",
+    "guide722Body": "連續量測 7 天、每天早晚 2 回（起床後 1 小時內服藥與早餐前、睡前）、每次量 2 遍間隔 1 分鐘取平均。量測前靜坐 5 分鐘，手臂與心臟同高。",
+    "guideAhaTitle": "AHA 分級參考",
+    "guideAhaBody": "正常：<120/80。偏高：120–129 且 <80。高血壓一期：130–139 或 80–89。高血壓二期：≥140 或 ≥90。危急偏高：>180 或 >120（請休息 5 分鐘後重測，若有不適立即就醫）。",
+    "guidePrivacyTitle": "隱私與資料備份",
+    "guidePrivacyBody": "所有量測資料只存在此瀏覽器本機空間，絕不上傳伺服器。清除瀏覽器資料前請先點擊「備份 JSON」。下載離線單檔 HTML 亦可永久留存程式副本。",
+    "guideDataTitle": "範例與清空資料",
+    "clearAllData": "刪除全部紀錄",
+    "clearAllConfirm": "再按一次確認刪除全部紀錄",
+    "allClearedToast": "已刪除全部紀錄。",
+    "errStorage": "無法寫入本機空間（可能已滿或受無痕模式限制），建議先匯出 JSON 備份。",
+    "errRuntime": "發生非預期錯誤，已保存的資料未受影響，請嘗試重新載入。",
+    "reloadBtn": "重新載入",
+    "sampleTag": "範例"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return Object.hasOwn(messages, 'zh-TW') ? 'zh-TW' : undefined;
+    if (parts.includes('hans')) return Object.hasOwn(messages, 'zh-CN') ? 'zh-CN' : undefined;
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) && Object.hasOwn(messages, 'zh-TW')
+      ? 'zh-TW'
+      : (Object.hasOwn(messages, 'zh-CN') ? 'zh-CN' : undefined);
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure blood pressure calculation, validation, 722 Protocol, backup, CSV, and SVG chart helpers.
+// Zero DOM mutations, zero network access, zero external dependencies.
+const BPCore = (() => {
+  const SCHEMA_VERSION = 1;
+  const LIMITS = Object.freeze({
+    sysMin: 40, sysMax: 300,
+    diaMin: 30, diaMax: 200,
+    pulseMin: 25, pulseMax: 240,
+    noteMax: 140,
+    profileMax: 80
+  });
+
+  const AHA_ORDER = ['normal', 'elevated', 'stage1', 'stage2', 'crisis'];
+  const AHA_COLORS = Object.freeze({
+    normal: '#245b42',
+    elevated: '#7c560d',
+    stage1: '#984410',
+    stage2: '#8f2525',
+    crisis: '#6e1420'
+  });
+
+  function pad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function localDateKey(input) {
+    const d = input instanceof Date ? input : new Date(input);
+    if (!Number.isFinite(d.getTime())) return '';
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+
+  function localTimeText(input) {
+    const d = input instanceof Date ? input : new Date(input);
+    if (!Number.isFinite(d.getTime())) return '';
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+
+  function toDatetimeLocalValue(input) {
+    const d = input instanceof Date ? input : new Date(input);
+    if (!Number.isFinite(d.getTime())) return '';
+    return `${localDateKey(d)}T${localTimeText(d)}`;
+  }
+
+  function parseLocalDatetime(value) {
+    if (typeof value !== 'string') return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value.trim());
+    if (m) {
+      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), 0, 0);
+      return Number.isFinite(d.getTime()) ? d : null;
+    }
+    const parsed = new Date(value);
+    return Number.isFinite(parsed.getTime()) ? parsed : null;
+  }
+
+  function addDays(dateKey, delta) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+    if (!m) return dateKey;
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    d.setDate(d.getDate() + delta);
+    return localDateKey(d);
+  }
+
+  function detectSlot(input) {
+    const d = input instanceof Date ? input : new Date(input);
+    if (!Number.isFinite(d.getTime())) return 'am';
+    return d.getHours() < 14 ? 'am' : 'pm';
+  }
+
+  // 2017 ACC/AHA blood pressure classification.
+  function classifyAHA(sys, dia) {
+    const s = Number(sys);
+    const d = Number(dia);
+    if (!Number.isFinite(s) || !Number.isFinite(d)) return null;
+    if (s > 180 || d > 120) return { key: 'crisis', severity: 4, color: AHA_COLORS.crisis };
+    if (s >= 140 || d >= 90) return { key: 'stage2', severity: 3, color: AHA_COLORS.stage2 };
+    if (s >= 130 || d >= 80) return { key: 'stage1', severity: 2, color: AHA_COLORS.stage1 };
+    if (s >= 120 && d < 80) return { key: 'elevated', severity: 1, color: AHA_COLORS.elevated };
+    return { key: 'normal', severity: 0, color: AHA_COLORS.normal };
+  }
+
+  function validateReading(raw) {
+    const errors = [];
+    const sys = Number(raw?.sys);
+    const dia = Number(raw?.dia);
+    const hasPulse = raw?.pulse !== '' && raw?.pulse !== null && raw?.pulse !== undefined;
+    const pulse = hasPulse ? Number(raw.pulse) : null;
+
+    if (!Number.isInteger(sys) || sys < LIMITS.sysMin || sys > LIMITS.sysMax) errors.push('errSys');
+    if (!Number.isInteger(dia) || dia < LIMITS.diaMin || dia > LIMITS.diaMax) errors.push('errDia');
+    if (Number.isInteger(sys) && Number.isInteger(dia) && sys <= dia) errors.push('errOrder');
+    if (hasPulse && (!Number.isInteger(pulse) || pulse < LIMITS.pulseMin || pulse > LIMITS.pulseMax)) {
+      errors.push('errPulse');
+    }
+
+    const dt = raw?.recordedAt instanceof Date ? raw.recordedAt : parseLocalDatetime(raw?.recordedAt);
+    if (!dt) errors.push('errTime');
+
+    const slot = raw?.slot === 'am' || raw?.slot === 'pm' ? raw.slot : (dt ? detectSlot(dt) : 'am');
+    const arm = raw?.arm === 'left' || raw?.arm === 'right' ? raw.arm : 'left';
+    const note = typeof raw?.note === 'string' ? raw.note.trim().slice(0, LIMITS.noteMax) : '';
+
+    return {
+      ok: errors.length === 0,
+      errors,
+      entry: errors.length === 0 ? {
+        id: typeof raw?.id === 'string' && raw.id.trim() ? raw.id.trim().slice(0, 64) : generateId(),
+        recordedAt: dt.toISOString(),
+        slot,
+        sys,
+        dia,
+        pulse,
+        arm,
+        note,
+        sample: Boolean(raw?.sample)
+      } : null
+    };
+  }
+
+  function generateId() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return 'bp-' + crypto.randomUUID().slice(0, 12);
+    }
+    return 'bp-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function mean(nums) {
+    if (!nums.length) return null;
+    return Math.round(nums.reduce((a, b) => a + b, 0) / nums.length);
+  }
+
+  function meanFloat(nums) {
+    if (!nums.length) return null;
+    return nums.reduce((a, b) => a + b, 0) / nums.length;
+  }
+
+  function avgReading(list) {
+    if (!list.length) return null;
+    const pulses = list.map(e => e.pulse).filter(p => Number.isFinite(p));
+    const sys = meanFloat(list.map(e => e.sys));
+    const dia = meanFloat(list.map(e => e.dia));
+    return {
+      sys: Math.round(sys),
+      dia: Math.round(dia),
+      sysExact: sys,
+      diaExact: dia,
+      pulse: pulses.length ? mean(pulses) : null,
+      pp: Math.round(sys) - Math.round(dia),
+      count: list.length
+    };
+  }
+
+  function sortDesc(entries) {
+    return [...entries].sort((a, b) => new Date(b.recordedAt) - new Date(a.recordedAt));
+  }
+
+  function sortAsc(entries) {
+    return [...entries].sort((a, b) => new Date(a.recordedAt) - new Date(b.recordedAt));
+  }
+
+  function filterByRange(entries, rangeDays, anchorKey) {
+    const sorted = sortDesc(entries);
+    if (!sorted.length || rangeDays === 'all') return sorted;
+    const days = Number(rangeDays);
+    if (!Number.isFinite(days) || days <= 0) return sorted;
+    const endKey = anchorKey || localDateKey(sorted[0].recordedAt);
+    const startKey = addDays(endKey, -(days - 1));
+    return sorted.filter(e => {
+      const k = localDateKey(e.recordedAt);
+      return k >= startKey && k <= endKey;
+    });
+  }
+
+  // Computes 722 Protocol averages (7 days, 2 sessions/day AM & PM, avg per session then across sessions).
+  function compute722(entries, anchorDateKey) {
+    const sorted = sortAsc(entries);
+    if (!sorted.length) {
+      return {
+        hasData: false,
+        startDate: '',
+        endDate: '',
+        daysCovered: 0,
+        sessionsCovered: 0,
+        readingCount: 0,
+        isComplete: false,
+        overall: null,
+        morning: null,
+        evening: null,
+        category: null,
+        dayRows: []
+      };
+    }
+    const endDate = anchorDateKey || localDateKey(sorted[sorted.length - 1].recordedAt);
+    const startDate = addDays(endDate, -6);
+    const inWindow = sorted.filter(e => {
+      const dk = localDateKey(e.recordedAt);
+      return dk >= startDate && dk <= endDate;
+    });
+
+    const byDate = new Map();
+    for (const e of inWindow) {
+      const dk = localDateKey(e.recordedAt);
+      if (!byDate.has(dk)) byDate.set(dk, { date: dk, am: [], pm: [] });
+      byDate.get(dk)[e.slot === 'pm' ? 'pm' : 'am'].push(e);
+    }
+
+    const sessionMeans = [];
+    const amSessionMeans = [];
+    const pmSessionMeans = [];
+    let sessionsCovered = 0;
+
+    const dayRows = [];
+    for (let i = 0; i < 7; i++) {
+      const dk = addDays(startDate, i);
+      const bucket = byDate.get(dk);
+      if (!bucket) continue;
+      const amAvg = avgReading(bucket.am);
+      const pmAvg = avgReading(bucket.pm);
+      if (amAvg) {
+        amSessionMeans.push(amAvg);
+        sessionMeans.push(amAvg);
+        sessionsCovered++;
+      }
+      if (pmAvg) {
+        pmSessionMeans.push(pmAvg);
+        sessionMeans.push(pmAvg);
+        sessionsCovered++;
+      }
+      const daily = avgReading([...bucket.am, ...bucket.pm]);
+      dayRows.push({
+        date: dk,
+        am: bucket.am,
+        pm: bucket.pm,
+        amAvg,
+        pmAvg,
+        dailyAvg: daily
+      });
+    }
+
+    const summarizeSessions = list => {
+      if (!list.length) return null;
+      const sys = meanFloat(list.map(x => x.sysExact));
+      const dia = meanFloat(list.map(x => x.diaExact));
+      const pulses = list.map(x => x.pulse).filter(p => Number.isFinite(p));
+      return {
+        sys: Math.round(sys),
+        dia: Math.round(dia),
+        pulse: pulses.length ? mean(pulses) : null,
+        pp: Math.round(sys) - Math.round(dia),
+        sessions: list.length
+      };
+    };
+
+    const overall = summarizeSessions(sessionMeans);
+    const morning = summarizeSessions(amSessionMeans);
+    const evening = summarizeSessions(pmSessionMeans);
+
+    return {
+      hasData: inWindow.length > 0,
+      startDate,
+      endDate,
+      daysCovered: byDate.size,
+      sessionsCovered,
+      readingCount: inWindow.length,
+      isComplete: byDate.size >= 7 && sessionsCovered >= 14,
+      overall,
+      morning,
+      evening,
+      category: overall ? classifyAHA(overall.sys, overall.dia) : null,
+      dayRows: dayRows.reverse()
+    };
+  }
+
+  function computeRangeSummary(entries) {
+    const counts = { normal: 0, elevated: 0, stage1: 0, stage2: 0, crisis: 0 };
+    if (!entries.length) {
+      return {
+        count: 0,
+        avg: null,
+        minSys: null, maxSys: null,
+        minDia: null, maxDia: null,
+        minPulse: null, maxPulse: null,
+        counts,
+        dayRows: []
+      };
+    }
+    const sysVals = entries.map(e => e.sys);
+    const diaVals = entries.map(e => e.dia);
+    const pulseVals = entries.map(e => e.pulse).filter(p => Number.isFinite(p));
+    const byDate = new Map();
+
+    for (const e of sortAsc(entries)) {
+      const cat = classifyAHA(e.sys, e.dia);
+      if (cat) counts[cat.key]++;
+      const dk = localDateKey(e.recordedAt);
+      if (!byDate.has(dk)) byDate.set(dk, { date: dk, am: [], pm: [] });
+      byDate.get(dk)[e.slot === 'pm' ? 'pm' : 'am'].push(e);
+    }
+
+    const dayRows = [...byDate.values()].reverse().map(b => ({
+      date: b.date,
+      am: b.am,
+      pm: b.pm,
+      amAvg: avgReading(b.am),
+      pmAvg: avgReading(b.pm),
+      dailyAvg: avgReading([...b.am, ...b.pm])
+    }));
+
+    return {
+      count: entries.length,
+      avg: avgReading(entries),
+      minSys: Math.min(...sysVals),
+      maxSys: Math.max(...sysVals),
+      minDia: Math.min(...diaVals),
+      maxDia: Math.max(...diaVals),
+      minPulse: pulseVals.length ? Math.min(...pulseVals) : null,
+      maxPulse: pulseVals.length ? Math.max(...pulseVals) : null,
+      counts,
+      dayRows
+    };
+  }
+
+  // Realistic 7-day 722 Protocol sample dataset (28 readings, anchored to now).
+  function createSampleEntries(nowInput) {
+    const now = nowInput instanceof Date ? new Date(nowInput.getTime()) : new Date();
+    const pattern = [
+      { dayAgo: 6, am: [[128, 79, 71], [125, 78, 70]], pm: [[121, 76, 68], [119, 75, 67]] },
+      { dayAgo: 5, am: [[132, 82, 74], [129, 80, 72]], pm: [[122, 77, 69], [120, 76, 68]] },
+      { dayAgo: 4, am: [[124, 78, 70], [122, 77, 69]], pm: [[118, 74, 66], [117, 73, 66]] },
+      { dayAgo: 3, am: [[121, 76, 68], [119, 75, 67]], pm: [[116, 73, 65], [115, 72, 64]] },
+      { dayAgo: 2, am: [[126, 79, 72], [123, 77, 70]], pm: [[119, 75, 67], [118, 74, 66]] },
+      { dayAgo: 1, am: [[119, 76, 69], [118, 75, 68]], pm: [[117, 74, 66], [115, 73, 65]] },
+      { dayAgo: 0, am: [[118, 75, 68], [116, 74, 67]], pm: [[115, 72, 65], [114, 71, 64]] }
+    ];
+    const sampleNotes = {
+      '6:am:0': 'Sample',
+      '5:am:0': 'Slept late',
+      '3:pm:1': 'After evening walk',
+      '0:am:0': 'Rested 5 min'
+    };
+    const out = [];
+    for (const day of pattern) {
+      const base = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day.dayAgo);
+      const sessions = [
+        { slot: 'am', hour: 7, minute: 20, pairs: day.am },
+        { slot: 'pm', hour: 21, minute: 15, pairs: day.pm }
+      ];
+      for (const s of sessions) {
+        s.pairs.forEach(([sys, dia, pulse], idx) => {
+          const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate(), s.hour, s.minute + idx * 2, 0, 0);
+          const noteKey = `${day.dayAgo}:${s.slot}:${idx}`;
+          out.push({
+            id: `sample-${day.dayAgo}-${s.slot}-${idx}`,
+            recordedAt: dt.toISOString(),
+            slot: s.slot,
+            sys,
+            dia,
+            pulse,
+            arm: 'left',
+            note: sampleNotes[noteKey] || '',
+            sample: true
+          });
+        });
+      }
+    }
+    return sortDesc(out);
+  }
+
+  function buildBackupPayload(entries, profile) {
+    return {
+      app: 'bp-log',
+      schemaVersion: SCHEMA_VERSION,
+      exportedAt: new Date().toISOString(),
+      profile: {
+        name: typeof profile?.name === 'string' ? profile.name.slice(0, LIMITS.profileMax) : '',
+        note: typeof profile?.note === 'string' ? profile.note.slice(0, LIMITS.noteMax) : ''
+      },
+      entries: sortDesc(entries).map(e => ({
+        id: e.id,
+        recordedAt: e.recordedAt,
+        slot: e.slot,
+        sys: e.sys,
+        dia: e.dia,
+        pulse: e.pulse,
+        arm: e.arm,
+        note: e.note || '',
+        sample: Boolean(e.sample)
+      }))
+    };
+  }
+
+  function parseBackupPayload(rawText) {
+    if (typeof rawText !== 'string' || !rawText.trim()) return { ok: false, error: 'errImportFormat' };
+    let data;
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      return { ok: false, error: 'errImportFormat' };
+    }
+    const list = Array.isArray(data) ? data : (Array.isArray(data?.entries) ? data.entries : null);
+    if (!list) return { ok: false, error: 'errImportFormat' };
+    const entries = [];
+    let skipped = 0;
+    const seen = new Set();
+    for (const item of list) {
+      const check = validateReading(item);
+      if (!check.ok) { skipped++; continue; }
+      const entry = check.entry;
+      const dedupeKey = entry.id || `${entry.recordedAt}|${entry.sys}|${entry.dia}`;
+      if (seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+      entries.push(entry);
+    }
+    const profile = {
+      name: typeof data?.profile?.name === 'string' ? data.profile.name.slice(0, LIMITS.profileMax) : '',
+      note: typeof data?.profile?.note === 'string' ? data.profile.note.slice(0, LIMITS.noteMax) : ''
+    };
+    return { ok: true, entries: sortDesc(entries), skipped, profile };
+  }
+
+  function csvEscape(value) {
+    let s = value === null || value === undefined ? '' : String(value);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    if (/[",\r\n]/.test(s)) s = '"' + s.replaceAll('"', '""') + '"';
+    return s;
+  }
+
+  function entriesToCsv(entries, labels) {
+    const headers = labels?.headers || ['Date', 'Time', 'Period', 'SYS (mmHg)', 'DIA (mmHg)', 'Pulse (bpm)', 'Arm', 'AHA Category', 'Note'];
+    const lines = [headers.map(csvEscape).join(',')];
+    for (const e of sortDesc(entries)) {
+      const cat = classifyAHA(e.sys, e.dia);
+      const slotLabel = e.slot === 'pm' ? (labels?.pm || 'Evening') : (labels?.am || 'Morning');
+      const armLabel = e.arm === 'right' ? (labels?.right || 'Right') : (labels?.left || 'Left');
+      const catLabel = cat ? (labels?.categories?.[cat.key] || cat.key) : '';
+      lines.push([
+        localDateKey(e.recordedAt),
+        localTimeText(e.recordedAt),
+        slotLabel,
+        e.sys,
+        e.dia,
+        e.pulse ?? '',
+        armLabel,
+        catLabel,
+        e.note || ''
+      ].map(csvEscape).join(','));
+    }
+    return '\uFEFF' + lines.join('\r\n');
+  }
+
+  function escapeXml(str) {
+    return String(str ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+  }
+
+  function buildTrendSvg(entries, options = {}) {
+    const width = options.width || 640;
+    const height = options.height || 236;
+    const padL = 44;
+    const padR = 16;
+    const padT = 18;
+    const padB = 34;
+    const plotW = width - padL - padR;
+    const plotH = height - padT - padB;
+    const sorted = sortAsc(entries);
+
+    if (!sorted.length) {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" class="trend-svg" role="img" aria-label="${escapeXml(options.emptyLabel || 'No readings')}">
+        <rect x="0" y="0" width="${width}" height="${height}" fill="none"/>
+        <text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="#6d7872" font-size="14">${escapeXml(options.emptyLabel || 'No readings in this range')}</text>
+      </svg>`;
+    }
+
+    const vals = sorted.flatMap(e => [e.sys, e.dia]);
+    const minVal = Math.max(40, Math.floor((Math.min(...vals, 65) - 8) / 10) * 10);
+    const maxVal = Math.min(260, Math.ceil((Math.max(...vals, 138) + 8) / 10) * 10);
+    const span = Math.max(40, maxVal - minVal);
+    const yOf = v => padT + plotH - ((v - minVal) / span) * plotH;
+    const xOf = idx => sorted.length === 1 ? padL + plotW / 2 : padL + (idx / (sorted.length - 1)) * plotW;
+
+    const gridSteps = [60, 80, 100, 120, 130, 140, 160, 180, 200, 220, 240].filter(v => v >= minVal && v <= maxVal);
+    const bandTop = Math.max(padT, yOf(120));
+    const bandBot = Math.min(padT + plotH, yOf(80));
+    const normalBand = bandBot > bandTop
+      ? `<rect x="${padL}" y="${bandTop.toFixed(1)}" width="${plotW}" height="${(bandBot - bandTop).toFixed(1)}" fill="#245b42" fill-opacity="0.06"/>`
+      : '';
+
+    const gridLines = gridSteps.map(v => {
+      const y = yOf(v).toFixed(1);
+      const isTarget = v === 120 || v === 80;
+      const isThreshold = v === 130 || v === 140;
+      const dash = isThreshold ? ' stroke-dasharray="4 4"' : '';
+      const stroke = isTarget ? '#b9cfc4' : '#e6e3da';
+      return `<line x1="${padL}" y1="${y}" x2="${padL + plotW}" y2="${y}" stroke="${stroke}" stroke-width="1"${dash}/>` +
+        `<text x="${padL - 8}" y="${(Number(y) + 4).toFixed(1)}" text-anchor="end" fill="#64706a" font-size="11" font-variant-numeric="tabular-nums">${v}</text>`;
+    }).join('');
+
+    const sysPath = sorted.map((e, i) => `${i === 0 ? 'M' : 'L'}${xOf(i).toFixed(1)},${yOf(e.sys).toFixed(1)}`).join(' ');
+    const diaPath = sorted.map((e, i) => `${i === 0 ? 'M' : 'L'}${xOf(i).toFixed(1)},${yOf(e.dia).toFixed(1)}`).join(' ');
+
+    const connectors = sorted.map((e, i) => {
+      const x = xOf(i).toFixed(1);
+      return `<line x1="${x}" y1="${yOf(e.sys).toFixed(1)}" x2="${x}" y2="${yOf(e.dia).toFixed(1)}" stroke="#d8d5cb" stroke-width="1.2"/>`;
+    }).join('');
+
+    const interactive = Boolean(options.interactive);
+    const dots = sorted.map((e, i) => {
+      const x = xOf(i).toFixed(1);
+      const yS = yOf(e.sys).toFixed(1);
+      const yD = yOf(e.dia).toFixed(1);
+      const cat = classifyAHA(e.sys, e.dia);
+      const tip = `${localDateKey(e.recordedAt)} ${localTimeText(e.recordedAt)} · ${e.sys}/${e.dia}${e.pulse ? ' · ' + e.pulse + ' bpm' : ''}`;
+      const hitAttr = interactive ? ` data-entry-id="${escapeXml(e.id)}" tabindex="0" role="button" aria-label="${escapeXml(tip)}"` : '';
+      return `<g class="chart-pt"${hitAttr}>` +
+        `<title>${escapeXml(tip)}</title>` +
+        `<circle cx="${x}" cy="${yS}" r="${interactive ? 5 : 3.6}" fill="${cat.color}" stroke="#fffefa" stroke-width="1.5"/>` +
+        `<circle cx="${x}" cy="${yD}" r="${interactive ? 4.2 : 3.0}" fill="#536d65" stroke="#fffefa" stroke-width="1.3"/>` +
+        (interactive ? `<circle cx="${x}" cy="${yS}" r="14" fill="transparent"/>` : '') +
+        `</g>`;
+    }).join('');
+
+    const tickCount = Math.min(sorted.length, 6);
+    const tickIndices = new Set();
+    if (tickCount === 1) tickIndices.add(0);
+    else {
+      for (let t = 0; t < tickCount; t++) {
+        tickIndices.add(Math.round((t / (tickCount - 1)) * (sorted.length - 1)));
+      }
+    }
+    const xTicks = [...tickIndices].map(i => {
+      const x = xOf(i).toFixed(1);
+      const dk = localDateKey(sorted[i].recordedAt).slice(5);
+      return `<text x="${x}" y="${height - 10}" text-anchor="middle" fill="#64706a" font-size="11" font-variant-numeric="tabular-nums">${escapeXml(dk)}</text>`;
+    }).join('');
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" class="trend-svg" role="img" aria-label="${escapeXml(options.title || 'Blood pressure trend')}">
+      ${normalBand}
+      ${gridLines}
+      ${connectors}
+      <path d="${diaPath}" fill="none" stroke="#536d65" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="${sysPath}" fill="none" stroke="#2b5b52" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+      ${dots}
+      ${xTicks}
+    </svg>`;
+  }
+
+  return {
+    SCHEMA_VERSION,
+    LIMITS,
+    AHA_ORDER,
+    AHA_COLORS,
+    localDateKey,
+    localTimeText,
+    toDatetimeLocalValue,
+    parseLocalDatetime,
+    addDays,
+    detectSlot,
+    classifyAHA,
+    validateReading,
+    generateId,
+    avgReading,
+    sortDesc,
+    sortAsc,
+    filterByRange,
+    compute722,
+    computeRangeSummary,
+    createSampleEntries,
+    buildBackupPayload,
+    parseBackupPayload,
+    csvEscape,
+    entriesToCsv,
+    buildTrendSvg
+  };
+})();
+
+if (typeof module !== 'undefined') module.exports = BPCore;
+</script>
+<script>
+'use strict';
+
+const STORAGE_KEY = 'bp-log.state.v1';
+const LANG_KEY = 'bp-log.language';
+const PROFILE_KEY = 'bp-log.profile.v1';
+
+const el = id => document.getElementById(id);
+
+let langChoice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { langChoice ||= matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
+
+let entries = [];
+let rangeDays = '7';
+let currentSlot = BPCore.detectSlot(new Date());
+let slotManuallyChosen = false;
+let editingId = null;
+let lastUndo = null;
+let clearAllArmed = false;
+let clearAllTimer = 0;
+let deferredInstallPrompt = null;
+let toastTimer = 0;
+let profile = { name: '', note: '' };
+let formDirtyFlag = false;
+
+function currentLang() {
+  return langChoice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function t(key, vars) {
+  const code = currentLang();
+  const dict = messages[code] || messages.en;
+  let str = dict[key] ?? messages.en[key] ?? key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) {
+      str = str.replaceAll(`{${k}}`, String(v));
+    }
+  }
+  return str;
+}
+
+function isFormDirty() {
+  return formDirtyFlag || Boolean(editingId) ||
+    Boolean(el('sysInput')?.value.trim()) ||
+    Boolean(el('diaInput')?.value.trim()) ||
+    Boolean(el('pulseInput')?.value.trim()) ||
+    Boolean(el('noteInput')?.value.trim());
+}
+
+// Toast with Top-Layer popover="manual" (R098) and optional Undo action (R099).
+function showToast(message, options = {}) {
+  const toast = el('toast');
+  const textNode = el('toastText');
+  const undoBtn = el('toastUndoBtn');
+  if (!toast || !textNode || !undoBtn) return;
+
+  clearTimeout(toastTimer);
+  textNode.textContent = String(message ?? '');
+
+  if (typeof options.onUndo === 'function') {
+    lastUndo = options.onUndo;
+    undoBtn.textContent = t('undo');
+    undoBtn.hidden = false;
+  } else {
+    lastUndo = null;
+    undoBtn.hidden = true;
+  }
+
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+
+  const duration = options.durationMs ?? (lastUndo ? 5000 : 1800);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    lastUndo = null;
+    undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, duration);
+}
+
+el('toastUndoBtn').onclick = () => {
+  const fn = lastUndo;
+  lastUndo = null;
+  clearTimeout(toastTimer);
+  const toast = el('toast');
+  toast.classList.remove('show');
+  el('toastUndoBtn').hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+  if (typeof fn === 'function') fn();
+};
+
+// Safe storage helpers with schemaVersion and corrupt JSON fallback.
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      entries = BPCore.createSampleEntries(new Date());
+      return;
+    }
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.entries)) {
+      const clean = [];
+      for (const item of parsed.entries) {
+        const res = BPCore.validateReading(item);
+        if (res.ok) clean.push(res.entry);
+      }
+      entries = BPCore.sortDesc(clean);
+      return;
+    }
+  } catch {
+    // Fall back to sample data on corrupt JSON without crashing.
+  }
+  entries = BPCore.createSampleEntries(new Date());
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      schemaVersion: BPCore.SCHEMA_VERSION,
+      initialized: true,
+      entries
+    }));
+    return true;
+  } catch {
+    showToast(t('errStorage'), { durationMs: 3600 });
+    return false;
+  }
+}
+
+function loadProfile() {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      profile = {
+        name: typeof parsed.name === 'string' ? parsed.name.slice(0, BPCore.LIMITS.profileMax) : '',
+        note: typeof parsed.note === 'string' ? parsed.note.slice(0, BPCore.LIMITS.noteMax) : ''
+      };
+    }
+  } catch {}
+}
+
+function saveProfile() {
+  try {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+  } catch {}
+}
+
+// Language setup inside Help dialog (R100).
+const languageSelect = el('language');
+languageSelect.add(new Option('', 'auto'));
+for (const [code, dict] of Object.entries(messages)) {
+  languageSelect.add(new Option(dict.name, code));
+}
+
+function ahaLabel(key) {
+  const map = {
+    normal: 'ahaNormal',
+    elevated: 'ahaElevated',
+    stage1: 'ahaStage1',
+    stage2: 'ahaStage2',
+    crisis: 'ahaCrisis'
+  };
+  return t(map[key] || 'ahaNormal');
+}
+
+function ahaHint(key) {
+  const map = {
+    normal: 'ahaHintNormal',
+    elevated: 'ahaHintElevated',
+    stage1: 'ahaHintStage1',
+    stage2: 'ahaHintStage2',
+    crisis: 'ahaHintCrisis'
+  };
+  return t(map[key] || 'ahaHintNormal');
+}
+
+function translate() {
+  const code = currentLang();
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = t('appTitle');
+  languageSelect.options[0].textContent = t('auto');
+  languageSelect.value = langChoice || 'auto';
+
+  el('version').textContent = `${RELEASE} · ${t('betaLabel')}`;
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t(id));
+  }
+  el('closeReport').setAttribute('aria-label', t('close'));
+
+  for (const node of document.querySelectorAll('[data-text]')) {
+    node.textContent = t(node.dataset.text);
+  }
+  for (const node of document.querySelectorAll('[data-placeholder]')) {
+    node.setAttribute('placeholder', t(node.dataset.placeholder));
+  }
+  el('entryHeading').textContent = editingId ? t('editingTitle') : t('entryTitle');
+  el('saveBtn').textContent = editingId ? t('updateReading') : t('saveReading');
+  if (clearAllArmed) el('clearAllBtn').textContent = t('clearAllConfirm');
+
+  const fb = el('feedback');
+  if (fb) {
+    const params = new URLSearchParams({ app: 'bp-log', v: RELEASE, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+
+  renderAll();
+}
+
+languageSelect.onchange = () => {
+  langChoice = matchLanguage(languageSelect.value);
+  try {
+    if (langChoice) localStorage.setItem(LANG_KEY, langChoice);
+    else localStorage.removeItem(LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    try {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    } catch {}
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => {
+  if (!langChoice) translate();
+});
+
+// Slot & live AHA classification preview.
+function setSlot(slot, manual = false) {
+  currentSlot = slot === 'pm' ? 'pm' : 'am';
+  if (manual) slotManuallyChosen = true;
+  el('slotAmBtn').setAttribute('aria-pressed', String(currentSlot === 'am'));
+  el('slotPmBtn').setAttribute('aria-pressed', String(currentSlot === 'pm'));
+}
+
+el('slotAmBtn').onclick = () => setSlot('am', true);
+el('slotPmBtn').onclick = () => setSlot('pm', true);
+
+el('timeInput').onchange = () => {
+  if (slotManuallyChosen || !el('timeInput').value) return;
+  const dt = BPCore.parseLocalDatetime(el('timeInput').value);
+  if (dt) setSlot(BPCore.detectSlot(dt), false);
+};
+
+function updateLiveAha() {
+  const sysVal = el('sysInput').value.trim();
+  const diaVal = el('diaInput').value.trim();
+  const box = el('liveAha');
+  const txt = el('liveAhaText');
+  const hint = el('liveAhaHint');
+  const sys = Number(sysVal);
+  const dia = Number(diaVal);
+
+  if (!sysVal || !diaVal || !Number.isFinite(sys) || !Number.isFinite(dia) ||
+      sys < BPCore.LIMITS.sysMin || dia < BPCore.LIMITS.diaMin || sys <= dia) {
+    box.dataset.level = 'idle';
+    txt.textContent = t('awaitingInput');
+    hint.textContent = '';
+    return;
+  }
+  const cat = BPCore.classifyAHA(sys, dia);
+  box.dataset.level = cat.key;
+  txt.textContent = ahaLabel(cat.key);
+  hint.textContent = ahaHint(cat.key);
+}
+
+for (const id of ['sysInput', 'diaInput', 'pulseInput', 'noteInput']) {
+  el(id).addEventListener('input', () => {
+    formDirtyFlag = true;
+    el('formError').hidden = true;
+    if (id === 'sysInput' || id === 'diaInput') updateLiveAha();
+  });
+}
+
+function resetForm() {
+  editingId = null;
+  formDirtyFlag = false;
+  slotManuallyChosen = false;
+  el('bpForm').reset();
+  const now = new Date();
+  el('timeInput').value = BPCore.toDatetimeLocalValue(now);
+  el('armSelect').value = 'left';
+  setSlot(BPCore.detectSlot(now), false);
+  el('formError').hidden = true;
+  el('cancelEditBtn').hidden = true;
+  el('entryHeading').textContent = t('entryTitle');
+  el('saveBtn').textContent = t('saveReading');
+  updateLiveAha();
+}
+
+el('cancelEditBtn').onclick = () => resetForm();
+
+el('bpForm').onsubmit = event => {
+  event.preventDefault();
+  const timeVal = el('timeInput').value || BPCore.toDatetimeLocalValue(new Date());
+  const raw = {
+    id: editingId || undefined,
+    recordedAt: timeVal,
+    slot: currentSlot,
+    sys: el('sysInput').value.trim(),
+    dia: el('diaInput').value.trim(),
+    pulse: el('pulseInput').value.trim(),
+    arm: el('armSelect').value,
+    note: el('noteInput').value,
+    sample: false
+  };
+  const result = BPCore.validateReading(raw);
+  const errBox = el('formError');
+  if (!result.ok) {
+    errBox.textContent = result.errors.map(code => t(code)).join(' ');
+    errBox.hidden = false;
+    return;
+  }
+  errBox.hidden = true;
+
+  if (editingId) {
+    const prev = entries.slice();
+    entries = BPCore.sortDesc(entries.map(e => e.id === editingId ? result.entry : e));
+    saveState();
+    resetForm();
+    renderAll();
+    showToast(t('updatedToast'), {
+      onUndo: () => {
+        entries = prev;
+        saveState();
+        renderAll();
+      }
+    });
+  } else {
+    const addedId = result.entry.id;
+    entries = BPCore.sortDesc([result.entry, ...entries]);
+    saveState();
+    resetForm();
+    renderAll();
+    showToast(t('savedToast'), {
+      onUndo: () => {
+        entries = entries.filter(e => e.id !== addedId);
+        saveState();
+        renderAll();
+      }
+    });
+  }
+};
+
+function startEdit(entryId) {
+  const target = entries.find(e => e.id === entryId);
+  if (!target) return;
+  editingId = target.id;
+  el('sysInput').value = String(target.sys);
+  el('diaInput').value = String(target.dia);
+  el('pulseInput').value = target.pulse ?? '';
+  el('timeInput').value = BPCore.toDatetimeLocalValue(target.recordedAt);
+  el('armSelect').value = target.arm || 'left';
+  el('noteInput').value = target.note || '';
+  setSlot(target.slot, true);
+  el('moreDetails').open = true;
+  el('cancelEditBtn').hidden = false;
+  el('entryHeading').textContent = t('editingTitle');
+  el('saveBtn').textContent = t('updateReading');
+  el('formError').hidden = true;
+  updateLiveAha();
+  el('sysInput').focus({ preventScroll: false });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function deleteEntry(entryId) {
+  const idx = entries.findIndex(e => e.id === entryId);
+  if (idx === -1) return;
+  const removed = entries[idx];
+  entries = entries.filter(e => e.id !== entryId);
+  if (editingId === entryId) resetForm();
+  saveState();
+  renderAll();
+  showToast(t('deletedToast'), {
+    onUndo: () => {
+      entries = BPCore.sortDesc([...entries, removed]);
+      saveState();
+      renderAll();
+    }
+  });
+}
+
+// Sample banner & data controls.
+el('clearSampleBtn').onclick = () => {
+  const prev = entries.slice();
+  entries = entries.filter(e => !e.sample);
+  saveState();
+  renderAll();
+  showToast(t('clearedSampleToast'), {
+    onUndo: () => {
+      entries = prev;
+      saveState();
+      renderAll();
+    }
+  });
+};
+
+el('loadSampleBtn').onclick = () => {
+  const prev = entries.slice();
+  const sample = BPCore.createSampleEntries(new Date());
+  const nonSample = entries.filter(e => !e.sample);
+  entries = BPCore.sortDesc([...nonSample, ...sample]);
+  saveState();
+  renderAll();
+  showToast(t('sampleLoadedToast'), {
+    onUndo: () => {
+      entries = prev;
+      saveState();
+      renderAll();
+    }
+  });
+};
+
+el('clearAllBtn').onclick = () => {
+  if (!clearAllArmed) {
+    clearAllArmed = true;
+    el('clearAllBtn').textContent = t('clearAllConfirm');
+    clearTimeout(clearAllTimer);
+    clearAllTimer = setTimeout(() => {
+      clearAllArmed = false;
+      el('clearAllBtn').textContent = t('clearAllData');
+    }, 4500);
+    return;
+  }
+  clearTimeout(clearAllTimer);
+  clearAllArmed = false;
+  el('clearAllBtn').textContent = t('clearAllData');
+  const prev = entries.slice();
+  entries = [];
+  resetForm();
+  saveState();
+  renderAll();
+  showToast(t('allClearedToast'), {
+    onUndo: () => {
+      entries = prev;
+      saveState();
+      renderAll();
+    }
+  });
+};
+
+// Range switcher.
+const rangeBtns = ['range7Btn', 'range14Btn', 'range30Btn', 'rangeAllBtn'];
+for (const id of rangeBtns) {
+  el(id).onclick = () => {
+    rangeDays = el(id).dataset.range;
+    for (const bid of rangeBtns) {
+      el(bid).setAttribute('aria-pressed', String(bid === id));
+    }
+    renderChartAndHistory();
+  };
+}
+
+// Rendering helpers.
+function renderSampleBanner() {
+  const hasSample = entries.some(e => e.sample);
+  el('sampleBanner').hidden = !hasSample;
+}
+
+function renderSummary() {
+  const s = BPCore.compute722(entries);
+  const badge = el('avg722Badge');
+  if (!s.hasData || !s.overall) {
+    el('avg722Sys').textContent = '--';
+    el('avg722Dia').textContent = '--';
+    el('avgAm').textContent = '--/--';
+    el('avgPm').textContent = '--/--';
+    el('avgPulse').textContent = '--';
+    el('avgPp').textContent = '--';
+    badge.hidden = true;
+    el('progressFill').style.width = '0%';
+    el('progressBar').setAttribute('aria-valuenow', '0');
+    el('progressText').textContent = t('protocolNoData');
+    return;
+  }
+  el('avg722Sys').textContent = String(s.overall.sys);
+  el('avg722Dia').textContent = String(s.overall.dia);
+  el('avgAm').textContent = s.morning ? `${s.morning.sys}/${s.morning.dia}` : '--/--';
+  el('avgPm').textContent = s.evening ? `${s.evening.sys}/${s.evening.dia}` : '--/--';
+  el('avgPulse').textContent = s.overall.pulse !== null ? `${s.overall.pulse}` : '--';
+  el('avgPp').textContent = `${s.overall.pp}`;
+  badge.dataset.level = s.category.key;
+  badge.textContent = ahaLabel(s.category.key);
+  badge.hidden = false;
+
+  const pct = Math.min(100, Math.round((s.sessionsCovered / 14) * 100));
+  el('progressFill').style.width = `${pct}%`;
+  el('progressBar').setAttribute('aria-valuenow', String(s.sessionsCovered));
+  const prog = t('progressDays', { d: s.daysCovered, s: s.sessionsCovered, r: s.readingCount });
+  el('progressText').textContent = s.isComplete ? `${prog} · ${t('protocolComplete')}` : prog;
+}
+
+function renderChartAndHistory() {
+  const filtered = BPCore.filterByRange(entries, rangeDays);
+  el('chartBox').innerHTML = BPCore.buildTrendSvg(filtered, {
+    width: 640,
+    height: 236,
+    interactive: true,
+    title: t('chartTitle'),
+    emptyLabel: t('chartEmpty')
+  });
+  el('chartInspect').textContent = t('chartTapHint');
+
+  for (const pt of el('chartBox').querySelectorAll('.chart-pt[data-entry-id]')) {
+    const inspect = () => {
+      const target = entries.find(e => e.id === pt.dataset.entryId);
+      if (!target) return;
+      const cat = BPCore.classifyAHA(target.sys, target.dia);
+      const hr = target.pulse !== null ? ` · ${target.pulse} bpm` : '';
+      el('chartInspect').textContent =
+        `${BPCore.localDateKey(target.recordedAt)} ${BPCore.localTimeText(target.recordedAt)} · ${target.sys}/${target.dia}${hr} (${ahaLabel(cat.key)})`;
+    };
+    pt.addEventListener('click', inspect);
+    pt.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); inspect(); }
+    });
+  }
+
+  el('historyCount').textContent = t('readingsCount', { n: filtered.length });
+  const container = el('historyList');
+  container.replaceChildren();
+
+  if (!filtered.length) {
+    const empty = document.createElement('p');
+    empty.className = 'history-empty';
+    empty.textContent = t('historyEmpty');
+    container.append(empty);
+    return;
+  }
+
+  const groups = new Map();
+  for (const e of filtered) {
+    const dk = BPCore.localDateKey(e.recordedAt);
+    if (!groups.has(dk)) groups.set(dk, []);
+    groups.get(dk).push(e);
+  }
+
+  for (const [dateKey, list] of groups.entries()) {
+    const group = document.createElement('div');
+    const head = document.createElement('div');
+    head.className = 'day-group-head';
+    head.textContent = dateKey;
+    group.append(head);
+
+    for (const item of list) {
+      const row = document.createElement('div');
+      row.className = 'entry-row';
+
+      const meta = document.createElement('div');
+      meta.className = 'entry-meta';
+      const timeSpan = document.createElement('span');
+      timeSpan.textContent = BPCore.localTimeText(item.recordedAt);
+      const slotSpan = document.createElement('span');
+      slotSpan.textContent = `${item.slot === 'pm' ? t('slotPm') : t('slotAm')} · ${item.arm === 'right' ? t('armRight') : t('armLeft')}`;
+      meta.append(timeSpan, slotSpan);
+
+      const val = document.createElement('div');
+      val.className = 'entry-val';
+      const bp = document.createElement('span');
+      bp.className = 'entry-bp';
+      bp.dir = 'ltr';
+      bp.textContent = `${item.sys}/${item.dia}`;
+      val.append(bp);
+
+      if (item.pulse !== null) {
+        const hr = document.createElement('span');
+        hr.className = 'entry-hr';
+        hr.dir = 'ltr';
+        hr.textContent = `${item.pulse} bpm`;
+        val.append(hr);
+      }
+
+      const cat = BPCore.classifyAHA(item.sys, item.dia);
+      const pill = document.createElement('span');
+      pill.className = 'aha-pill';
+      pill.dataset.level = cat.key;
+      pill.textContent = ahaLabel(cat.key);
+      val.append(pill);
+
+      if (item.sample) {
+        const st = document.createElement('span');
+        st.className = 'sample-tag';
+        st.textContent = t('sampleTag');
+        val.append(st);
+      }
+
+      const btns = document.createElement('div');
+      btns.className = 'entry-btns';
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'mini-btn';
+      editBtn.textContent = t('edit');
+      editBtn.onclick = () => startEdit(item.id);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'mini-btn del';
+      delBtn.textContent = t('delete');
+      delBtn.onclick = () => deleteEntry(item.id);
+      btns.append(editBtn, delBtn);
+
+      row.append(meta, val, btns);
+
+      if (item.note) {
+        const note = document.createElement('div');
+        note.className = 'entry-note';
+        note.textContent = item.note;
+        row.append(note);
+      }
+      group.append(row);
+    }
+    container.append(group);
+  }
+}
+
+// Printable Doctor Visit Report builder (DOM nodes only; zero untrusted innerHTML).
+function formatSessionReadings(list, avg) {
+  if (!list.length) return '—';
+  const vals = list.map(e => `${e.sys}/${e.dia}${e.pulse !== null ? ` (${e.pulse})` : ''}`).join(', ');
+  if (list.length > 1 && avg) return `${vals} → ${avg.sys}/${avg.dia}`;
+  return vals;
+}
+
+function buildReportSheetElement() {
+  const sheet = document.createElement('article');
+  sheet.className = 'report-sheet';
+
+  const filtered = BPCore.filterByRange(entries, rangeDays);
+  const s722 = BPCore.compute722(entries);
+  const rSum = BPCore.computeRangeSummary(filtered);
+  const periodLabel = filtered.length
+    ? `${BPCore.localDateKey(filtered[filtered.length - 1].recordedAt)} – ${BPCore.localDateKey(filtered[0].recordedAt)}`
+    : t('reportAll');
+
+  const head = document.createElement('div');
+  head.className = 'report-sheet-head';
+  const titleWrap = document.createElement('div');
+  const h3 = document.createElement('h3');
+  h3.textContent = `${t('appSubtitle')} (${t('reportDialogTitle')})`;
+  titleWrap.append(h3);
+  const meta = document.createElement('div');
+  meta.className = 'report-meta';
+  meta.textContent = `${t('reportPeriod')}: ${periodLabel} · ${t('reportPrintedAt')}: ${BPCore.localDateKey(new Date())}`;
+  head.append(titleWrap, meta);
+  sheet.append(head);
+
+  if (profile.name || profile.note) {
+    const prof = document.createElement('div');
+    prof.className = 'report-profile';
+    const parts = [];
+    if (profile.name) parts.push(profile.name);
+    if (profile.note) parts.push(profile.note);
+    prof.textContent = parts.join(' — ');
+    sheet.append(prof);
+  }
+
+  if (!filtered.length) {
+    const p = document.createElement('p');
+    p.textContent = t('reportNoData');
+    sheet.append(p);
+    return sheet;
+  }
+
+  const kpis = document.createElement('div');
+  kpis.className = 'report-kpis';
+  const items = [
+    [t('protocolTitle'), s722.overall ? `${s722.overall.sys}/${s722.overall.dia} mmHg` : '—'],
+    [t('morningAvg'), s722.morning ? `${s722.morning.sys}/${s722.morning.dia} mmHg` : '—'],
+    [t('eveningAvg'), s722.evening ? `${s722.evening.sys}/${s722.evening.dia} mmHg` : '—'],
+    [t('pulseAvg'), rSum.avg?.pulse !== null && rSum.avg?.pulse !== undefined ? `${rSum.avg.pulse} bpm` : '—']
+  ];
+  for (const [lbl, val] of items) {
+    const card = document.createElement('div');
+    card.className = 'report-kpi';
+    const s = document.createElement('span');
+    s.textContent = lbl;
+    const st = document.createElement('strong');
+    st.dir = 'ltr';
+    st.textContent = val;
+    card.append(s, st);
+    kpis.append(card);
+  }
+  sheet.append(kpis);
+
+  const dist = document.createElement('div');
+  dist.className = 'report-dist';
+  for (const key of BPCore.AHA_ORDER) {
+    if (!rSum.counts[key]) continue;
+    const pill = document.createElement('span');
+    pill.className = 'aha-pill';
+    pill.dataset.level = key;
+    pill.textContent = `${ahaLabel(key)}: ${rSum.counts[key]}`;
+    dist.append(pill);
+  }
+  if (rSum.minSys !== null) {
+    const rng = document.createElement('span');
+    rng.className = 'aha-pill';
+    rng.textContent = `${t('reportRangeLabel')}: ${rSum.minSys}–${rSum.maxSys} / ${rSum.minDia}–${rSum.maxDia}`;
+    dist.append(rng);
+  }
+  sheet.append(dist);
+
+  const chartWrap = document.createElement('div');
+  chartWrap.className = 'report-chart-wrap';
+  chartWrap.innerHTML = BPCore.buildTrendSvg(filtered, {
+    width: 680,
+    height: 190,
+    interactive: false,
+    title: t('chartTitle'),
+    emptyLabel: t('chartEmpty')
+  });
+  sheet.append(chartWrap);
+
+  const tableWrap = document.createElement('div');
+  tableWrap.className = 'report-table-wrap';
+  const table = document.createElement('table');
+  table.className = 'report-table';
+  const thead = document.createElement('thead');
+  const htr = document.createElement('tr');
+  for (const key of ['reportTableDate', 'reportTableAm', 'reportTablePm', 'reportTableAvg', 'reportTableNote']) {
+    const th = document.createElement('th');
+    th.textContent = t(key);
+    htr.append(th);
+  }
+  thead.append(htr);
+  table.append(thead);
+
+  const tbody = document.createElement('tbody');
+  for (const day of rSum.dayRows) {
+    const tr = document.createElement('tr');
+    const tdDate = document.createElement('td');
+    tdDate.textContent = day.date;
+    const tdAm = document.createElement('td');
+    tdAm.dir = 'ltr';
+    tdAm.textContent = formatSessionReadings(day.am, day.amAvg);
+    const tdPm = document.createElement('td');
+    tdPm.dir = 'ltr';
+    tdPm.textContent = formatSessionReadings(day.pm, day.pmAvg);
+    const tdAvg = document.createElement('td');
+    tdAvg.dir = 'ltr';
+    tdAvg.textContent = day.dailyAvg
+      ? `${day.dailyAvg.sys}/${day.dailyAvg.dia}${day.dailyAvg.pulse !== null ? ` · ${day.dailyAvg.pulse}` : ''}`
+      : '—';
+    const tdNote = document.createElement('td');
+    const notes = [...day.am, ...day.pm].map(e => e.note).filter(Boolean);
+    tdNote.textContent = notes.join('; ');
+    tr.append(tdDate, tdAm, tdPm, tdAvg, tdNote);
+    tbody.append(tr);
+  }
+  table.append(tbody);
+  tableWrap.append(table);
+  sheet.append(tableWrap);
+
+  const disc = document.createElement('p');
+  disc.className = 'report-disclaimer';
+  disc.textContent = t('reportDisclaimer');
+  sheet.append(disc);
+
+  return sheet;
+}
+
+function syncReportPreview() {
+  const preview = el('reportPreview');
+  const printOnly = el('printOnlySheet');
+  preview.replaceChildren(buildReportSheetElement());
+  printOnly.replaceChildren(buildReportSheetElement());
+}
+
+el('printBtn').onclick = () => {
+  el('reportNameInput').value = profile.name;
+  el('reportNoteInput').value = profile.note;
+  syncReportPreview();
+  el('reportDialog').showModal();
+};
+
+for (const [id, field] of [['reportNameInput', 'name'], ['reportNoteInput', 'note']]) {
+  el(id).addEventListener('input', () => {
+    profile[field] = el(id).value.trim();
+    saveProfile();
+    syncReportPreview();
+  });
+}
+
+el('doPrintBtn').onclick = () => {
+  syncReportPreview();
+  if (typeof window.print === 'function') window.print();
+};
+
+window.addEventListener('beforeprint', () => syncReportPreview());
+
+// JSON Backup / Restore & CSV Export.
+function downloadBlob(content, filename, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+el('exportJsonBtn').onclick = () => {
+  const payload = BPCore.buildBackupPayload(entries, profile);
+  const stamp = BPCore.localDateKey(new Date());
+  downloadBlob(JSON.stringify(payload, null, 2), `bp-log-backup-${stamp}.json`, 'application/json');
+  showToast(t('exportJsonToast'));
+};
+
+el('importJsonBtn').onclick = () => {
+  el('importJsonInput').value = '';
+  el('importJsonInput').click();
+};
+
+el('importJsonInput').onchange = async () => {
+  const file = el('importJsonInput').files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const res = BPCore.parseBackupPayload(text);
+    if (!res.ok) {
+      showToast(t(res.error || 'errImportFormat'), { durationMs: 3200 });
+      return;
+    }
+    const prev = entries.slice();
+    const prevProfile = { ...profile };
+    const map = new Map();
+    for (const e of entries) map.set(e.id, e);
+    for (const e of res.entries) map.set(e.id, e);
+    entries = BPCore.sortDesc([...map.values()]);
+    if (res.profile.name && !profile.name) profile.name = res.profile.name;
+    if (res.profile.note && !profile.note) profile.note = res.profile.note;
+    saveProfile();
+    saveState();
+    renderAll();
+    const msg = res.skipped
+      ? t('importSkippedToast', { n: res.entries.length, s: res.skipped })
+      : t('importSuccessToast', { n: res.entries.length });
+    showToast(msg, {
+      onUndo: () => {
+        entries = prev;
+        profile = prevProfile;
+        saveProfile();
+        saveState();
+        renderAll();
+      }
+    });
+  } catch {
+    showToast(t('errImportFormat'), { durationMs: 3200 });
+  }
+};
+
+el('exportCsvBtn').onclick = () => {
+  const csv = BPCore.entriesToCsv(entries, {
+    headers: t('csvHeaders').split(','),
+    am: t('slotAm'),
+    pm: t('slotPm'),
+    left: t('armLeft'),
+    right: t('armRight'),
+    categories: {
+      normal: t('ahaNormal'),
+      elevated: t('ahaElevated'),
+      stage1: t('ahaStage1'),
+      stage2: t('ahaStage2'),
+      crisis: t('ahaCrisis')
+    }
+  });
+  const stamp = BPCore.localDateKey(new Date());
+  downloadBlob(csv, `bp-log-${stamp}.csv`, 'text/csv;charset=utf-8');
+  showToast(t('exportCsvToast'));
+};
+
+// Share app URL only (R053 — personal health logger, never includes health readings).
+el('shareBtn').onclick = async () => {
+  const shareUrl = 'https://peterkuo.github.io/bp-log/';
+  const text = `${t('shareText')}\n${shareUrl}`;
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: t('appTitle'), text: t('shareText'), url: shareUrl });
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      showToast(t('shareCopied'));
+      return;
+    }
+  } catch {}
+  showToast(shareUrl, { durationMs: 3500 });
+};
+
+const installPwaBtn = el('installPwaBtn');
+if (installPwaBtn) {
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installPwaBtn.hidden = false;
+  });
+
+  installPwaBtn.onclick = async () => {
+    if (!deferredInstallPrompt) return;
+    try {
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+    } catch {}
+    deferredInstallPrompt = null;
+    installPwaBtn.hidden = true;
+  };
+}
+
+// Help dialog & keyboard shortcut (`?`).
+el('help').onclick = () => el('helpDialog').showModal();
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = event.target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!el('helpDialog').open && !el('reportDialog').open) {
+      event.preventDefault();
+      el('helpDialog').showModal();
+    }
+  }
+});
+
+// Gentle global error boundary (recovers in-place cleanly in both web and offline modes).
+el('reloadBtn').onclick = () => {
+  const banner = el('runtimeErrorBanner');
+  if (banner) banner.hidden = true;
+  loadState();
+  loadProfile();
+  resetForm();
+  translate();
+};
+window.addEventListener('error', () => {
+  const banner = el('runtimeErrorBanner');
+  if (banner) banner.hidden = false;
+});
+window.addEventListener('unhandledrejection', () => {
+  const banner = el('runtimeErrorBanner');
+  if (banner) banner.hidden = false;
+});
+
+function renderAll() {
+  renderSampleBanner();
+  renderSummary();
+  renderChartAndHistory();
+}
+
+// Initialize.
+loadState();
+loadProfile();
+const initNow = new Date();
+el('timeInput').value = BPCore.toDatetimeLocalValue(initNow);
+setSlot(BPCore.detectSlot(initNow), false);
+translate();
+</script>
+</body>
+</html>

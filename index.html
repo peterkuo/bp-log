@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f6f4ef">
+  <meta name="description" content="BP Log — a private, ad-free offline blood pressure and heart rate log with AHA staging, 722 averages, trend chart, and printable doctor reports.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="BP Log — Blood Pressure &amp; Heart Rate Log">
+  <meta property="og:description" content="Free, private, offline blood pressure log with AHA staging, 722 protocol averages, JSON backup, and one-click printable doctor reports.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BP Log">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>BP Log</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./bp-core.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="brand-row">
+          <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5" opacity="0.28"/>
+            <polyline points="4.5 12.5 8 12.5 9.8 9.2 12.2 15.8 14.5 8 16.5 12.5 19.5 12.5"/>
+          </svg>
+          <h1 class="brand-title" data-text="appTitle">BP Log</h1>
+        </div>
+        <div class="meta-line" dir="ltr"><span id="version">v001 · Beta</span> <span class="byline">by TaiOne</span></div>
+      </div>
+      <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="sampleBanner" class="sample-banner" hidden>
+      <span data-text="sampleBanner">Showing 7-day sample data so you can explore right away.</span>
+      <button id="clearSampleBtn" class="btn-subtle" type="button" data-text="clearSample">Clear sample</button>
+    </div>
+
+    <div id="runtimeErrorBanner" class="error-banner" hidden role="alert">
+      <span data-text="errRuntime">Something unexpected happened. Your saved data is safe—try reloading.</span>
+      <button id="reloadBtn" class="btn-subtle" type="button" data-text="reloadBtn">Reload</button>
+    </div>
+
+    <main class="workspace">
+      <section class="card entry-card" aria-labelledby="entryHeading">
+        <div class="card-head">
+          <h2 id="entryHeading" data-text="entryTitle">New reading</h2>
+          <div class="slot-toggle" role="group" aria-label="Session">
+            <button id="slotAmBtn" class="seg-btn" type="button" aria-pressed="true" data-text="slotAm">Morning</button>
+            <button id="slotPmBtn" class="seg-btn" type="button" aria-pressed="false" data-text="slotPm">Evening</button>
+          </div>
+        </div>
+
+        <form id="bpForm" novalidate>
+          <div class="vitals-grid" dir="ltr">
+            <label class="vital-field" for="sysInput">
+              <span class="vital-label"><strong data-text="sysLabel">SYS</strong> <small data-text="sysSub">Systolic</small></span>
+              <div class="input-wrap">
+                <input id="sysInput" type="number" inputmode="numeric" min="40" max="300" step="1" placeholder="118" autocomplete="off" required>
+                <span class="unit" data-text="unitMmhg">mmHg</span>
+              </div>
+            </label>
+            <label class="vital-field" for="diaInput">
+              <span class="vital-label"><strong data-text="diaLabel">DIA</strong> <small data-text="diaSub">Diastolic</small></span>
+              <div class="input-wrap">
+                <input id="diaInput" type="number" inputmode="numeric" min="30" max="200" step="1" placeholder="76" autocomplete="off" required>
+                <span class="unit" data-text="unitMmhg">mmHg</span>
+              </div>
+            </label>
+            <label class="vital-field vital-pulse" for="pulseInput">
+              <span class="vital-label"><strong data-text="pulseLabel">Pulse</strong> <small data-text="pulseSub">Optional</small></span>
+              <div class="input-wrap">
+                <input id="pulseInput" type="number" inputmode="numeric" min="25" max="240" step="1" placeholder="68" autocomplete="off">
+                <span class="unit" data-text="unitBpm">bpm</span>
+              </div>
+            </label>
+          </div>
+
+          <div id="liveAha" class="live-aha" data-level="idle" aria-live="polite">
+            <span class="aha-dot" aria-hidden="true"></span>
+            <span id="liveAhaText" class="aha-text" data-text="awaitingInput">Enter SYS / DIA to classify</span>
+            <span id="liveAhaHint" class="aha-hint"></span>
+          </div>
+
+          <p id="formError" class="form-error" role="alert" hidden></p>
+
+          <details id="moreDetails" class="more-details">
+            <summary data-text="moreDetails">Time, arm &amp; note</summary>
+            <div class="details-body">
+              <div class="details-row">
+                <label class="field-label" for="timeInput">
+                  <span data-text="timeLabel">Date &amp; time</span>
+                  <input id="timeInput" type="datetime-local">
+                </label>
+                <label class="field-label arm-field" for="armSelect">
+                  <span data-text="armLabel">Arm</span>
+                  <select id="armSelect">
+                    <option value="left" data-text="armLeft">Left</option>
+                    <option value="right" data-text="armRight">Right</option>
+                  </select>
+                </label>
+              </div>
+              <label class="field-label" for="noteInput">
+                <span data-text="noteLabel">Note</span>
+                <input id="noteInput" type="text" maxlength="140" data-placeholder="notePlaceholder" placeholder="e.g. rested 5 min, after meds" autocomplete="off">
+              </label>
+            </div>
+          </details>
+
+          <div class="entry-actions">
+            <button id="saveBtn" class="btn-primary" type="submit" data-text="saveReading">Save reading</button>
+            <button id="cancelEditBtn" class="btn-secondary" type="button" hidden data-text="cancelEdit">Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <div class="right-col">
+        <section class="card summary-card" aria-labelledby="protocolHeading">
+          <div class="card-head summary-head">
+            <div>
+              <h2 id="protocolHeading" data-text="protocolTitle">722 Average</h2>
+              <p class="card-sub" data-text="protocolSub">7 days · Morning &amp; evening · 2 readings each</p>
+            </div>
+            <button id="printBtn" class="btn-secondary btn-icon-label" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9V3h12v6"/>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                <rect x="6" y="14" width="12" height="7"/>
+              </svg>
+              <span data-text="printReport">Doctor report</span>
+            </button>
+          </div>
+
+          <div id="summaryContent">
+            <div class="avg-hero">
+              <div class="avg-main" dir="ltr">
+                <span id="avg722Sys" class="avg-num">--</span><span class="avg-slash">/</span><span id="avg722Dia" class="avg-num">--</span>
+                <span class="avg-unit" data-text="unitMmhg">mmHg</span>
+              </div>
+              <span id="avg722Badge" class="aha-pill" data-level="idle" hidden></span>
+            </div>
+
+            <div class="avg-splits">
+              <div class="avg-chip">
+                <span class="chip-label" data-text="morningAvg">Morning</span>
+                <strong id="avgAm" dir="ltr">--/--</strong>
+              </div>
+              <div class="avg-chip">
+                <span class="chip-label" data-text="eveningAvg">Evening</span>
+                <strong id="avgPm" dir="ltr">--/--</strong>
+              </div>
+              <div class="avg-chip">
+                <span class="chip-label" data-text="pulseAvg">Pulse</span>
+                <strong id="avgPulse" dir="ltr">--</strong>
+              </div>
+              <div class="avg-chip">
+                <span class="chip-label" data-text="ppLabel">Pulse pressure</span>
+                <strong id="avgPp" dir="ltr">--</strong>
+              </div>
+            </div>
+
+            <div class="progress-wrap">
+              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="14" aria-valuenow="0" id="progressBar">
+                <div id="progressFill" class="progress-fill"></div>
+              </div>
+              <p id="progressText" class="progress-text"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card chart-card" aria-labelledby="chartHeading">
+          <div class="card-head">
+            <h2 id="chartHeading" data-text="chartTitle">Trend</h2>
+            <div class="range-tabs" role="group" aria-label="Date range">
+              <button id="range7Btn" class="seg-btn" type="button" data-range="7" aria-pressed="true" data-text="range7">7d</button>
+              <button id="range14Btn" class="seg-btn" type="button" data-range="14" aria-pressed="false" data-text="range14">14d</button>
+              <button id="range30Btn" class="seg-btn" type="button" data-range="30" aria-pressed="false" data-text="range30">30d</button>
+              <button id="rangeAllBtn" class="seg-btn" type="button" data-range="all" aria-pressed="false" data-text="rangeAll">All</button>
+            </div>
+          </div>
+          <div id="chartBox" class="chart-box"></div>
+          <div class="chart-legend">
+            <span class="legend-item"><i class="swatch swatch-sys"></i><span data-text="legendSys">SYS</span></span>
+            <span class="legend-item"><i class="swatch swatch-dia"></i><span data-text="legendDia">DIA</span></span>
+            <span class="legend-item"><i class="swatch swatch-band"></i><span data-text="legendTarget">Target &lt;120/80</span></span>
+            <span id="chartInspect" class="chart-inspect" data-text="chartTapHint">Tap a point to inspect reading.</span>
+          </div>
+        </section>
+
+        <section class="card history-card" aria-labelledby="historyHeading">
+          <div class="card-head">
+            <h2 id="historyHeading" data-text="historyTitle">Readings</h2>
+            <span id="historyCount" class="count-label"></span>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </section>
+
+        <section class="card backup-card" aria-labelledby="backupHeading">
+          <div class="card-head">
+            <h2 id="backupHeading" data-text="backupTitle">Backup &amp; export</h2>
+          </div>
+          <p class="card-sub" data-text="backupHint">All data stays only on this device. Back up JSON regularly.</p>
+          <div class="backup-actions">
+            <button id="exportJsonBtn" class="btn-secondary" type="button" data-text="exportJson">Backup JSON</button>
+            <button id="importJsonBtn" class="btn-secondary" type="button" data-text="importJson">Restore JSON</button>
+            <button id="exportCsvBtn" class="btn-secondary" type="button" data-text="exportCsv">Export CSV</button>
+            <input id="importJsonInput" type="file" accept="application/json,.json" hidden>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="reportDialog" class="report-dialog" aria-labelledby="reportHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="reportHeading" data-text="reportDialogTitle">Doctor Visit Report</h2>
+      <button id="closeReport" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <div class="report-controls">
+      <label class="field-label" for="reportNameInput">
+        <span data-text="reportNameLabel">Name / label (optional, local only)</span>
+        <input id="reportNameInput" type="text" maxlength="80" data-placeholder="reportNamePlaceholder" placeholder="e.g. Alex Chen" autocomplete="off">
+      </label>
+      <label class="field-label" for="reportNoteInput">
+        <span data-text="reportNoteLabel">Clinic / medication note (optional)</span>
+        <input id="reportNoteInput" type="text" maxlength="140" data-placeholder="reportNotePlaceholder" placeholder="e.g. Morning lisinopril 10 mg" autocomplete="off">
+      </label>
+      <button id="doPrintBtn" class="btn-primary" type="button" data-text="reportPrintBtn">Print / Save PDF</button>
+    </div>
+    <div id="reportPreview" class="report-preview"></div>
+  </dialog>
+
+  <dialog id="helpDialog" class="help-dialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-top-row">
+      <label class="lang-row" for="language">
+        <span data-text="language">Language</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
+      <button id="shareBtn" class="btn-secondary btn-icon-label" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="18" cy="5" r="3"/>
+          <circle cx="6" cy="12" r="3"/>
+          <circle cx="18" cy="19" r="3"/>
+          <line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/>
+          <line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/>
+        </svg>
+        <span data-text="shareApp">Share BP Log</span>
+      </button>
+    </div>
+    <p class="help-caption" data-text="shareHelp">Copies or shares only the app link. Your health readings are never included.</p>
+
+    <section class="help-section">
+      <p data-text="guideIntro"></p>
+      <h3 data-text="guide722Title">What is 722?</h3>
+      <p data-text="guide722Body"></p>
+      <h3 data-text="guideAhaTitle">AHA categories</h3>
+      <p data-text="guideAhaBody"></p>
+      <h3 data-text="guidePrivacyTitle">Privacy &amp; backup</h3>
+      <p data-text="guidePrivacyBody"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="guideDataTitle">Sample &amp; reset</h3>
+      <div class="help-data-actions">
+        <button id="loadSampleBtn" class="btn-secondary" type="button" data-text="loadSample">Load sample data</button>
+        <button id="clearAllBtn" class="btn-danger" type="button" data-text="clearAllData">Delete all readings</button>
+      </div>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="bp-log.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <button id="installPwaBtn" class="btn-secondary" type="button" data-text="installApp" hidden>Install BP Log</button>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=bp-log&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <section id="printOnlySheet" class="print-only-sheet" aria-hidden="true"></section>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
