@@ -2,7 +2,8 @@
 
 // Do not reload mid-entry if user has typed or is editing a reading.
 function canApplyUpdate() {
-  return typeof isFormDirty === 'function' ? !isFormDirty() : true;
+  try { return typeof isFormDirty === 'function' && isFormDirty() === false; }
+  catch { return false; }
 }
 
 const installedMode = navigator.standalone === true ||

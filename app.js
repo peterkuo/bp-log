@@ -39,7 +39,7 @@ function t(key, vars) {
 }
 
 function isFormDirty() {
-  return formDirtyFlag || Boolean(editingId) ||
+  return saving || profileWrites > 0 || formDirtyFlag || Boolean(editingId) ||
     Boolean(el('sysInput')?.value.trim()) ||
     Boolean(el('diaInput')?.value.trim()) ||
     Boolean(el('pulseInput')?.value.trim()) ||
@@ -95,63 +95,150 @@ el('toastUndoBtn').onclick = () => {
   if (typeof fn === 'function') fn();
 };
 
-// Safe storage helpers with schemaVersion and corrupt JSON fallback.
+let snapshot = null;
+let saving = false;
+let profileWrites = 0;
+let profileTail = Promise.resolve();
+
+function parseStored(raw) {
+  try { return JSON.parse(raw); }
+  catch (error) { throw new Error('Unreadable saved data', { cause:error }); }
+}
+
+function readLog(raw) {
+  if (!raw) return BPCore.createSampleEntries(new Date());
+  const parsed = parseStored(raw);
+  if (!Array.isArray(parsed?.entries) ||
+      (parsed.schemaVersion !== undefined && parsed.schemaVersion !== BPCore.SCHEMA_VERSION)) {
+    throw new Error('Unsupported log');
+  }
+  const list = parsed.entries.map(item => {
+    const res = BPCore.validateReading(item);
+    if (!res.ok) throw new Error('Invalid stored reading');
+    return res.entry;
+  });
+  return BPCore.sortDesc(list);
+}
+
 function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      entries = BPCore.createSampleEntries(new Date());
-      return;
-    }
-    const parsed = JSON.parse(raw);
-    if (parsed && Array.isArray(parsed.entries)) {
-      const clean = [];
-      for (const item of parsed.entries) {
-        const res = BPCore.validateReading(item);
-        if (res.ok) clean.push(res.entry);
+    snapshot = localStorage.getItem(STORAGE_KEY);
+    entries = readLog(snapshot);
+  } catch {
+    entries = [];
+    showToast(t('errStorage'), {durationMs: 5000});
+  }
+}
+
+// Keep a short-lived revision marker while other tabs receive the storage
+// event. An out-of-date tab must never overwrite a more recent revision.
+function serialized(key, action) {
+  if (!navigator.locks?.request) return Promise.resolve().then(action);
+  const marker = key + ':saved:';
+  const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+  return navigator.locks.request(key, async () => {
+    const { held } = await navigator.locks.query();
+    const latest = Math.max(0, ...held.filter(l => l.name.startsWith(marker))
+      .map(l => Number(l.name.slice(marker.length))));
+    if (latest) {
+      for (let i = 0; i < 10; i++) {
+        const current = parseStored(localStorage.getItem(key));
+        if (current?.revision >= latest) break;
+        if (i === 9) return null;
+        await delay(10);
       }
-      entries = BPCore.sortDesc(clean);
-      return;
+    }
+    const result = action();
+    if (result) {
+      await new Promise(resolve => {
+        navigator.locks.request(marker + result.revision, {mode:'shared'}, () => {
+          resolve();
+          return delay(1000);
+        }).catch(resolve);
+      });
+    }
+    return result;
+  });
+}
+
+function warnUser(message) {
+  const box = el('formError');
+  box.textContent = t(message);
+  box.hidden = false;
+  showToast(t(message), {durationMs: 5000});
+}
+
+// Only additions may rebase on a newer log. All destructive operations,
+// including undo and import, require the exact snapshot the user inspected.
+async function changeLog(transform, message, options = {}) {
+  if (saving) return;
+  saving = true;
+  const expected = snapshot;
+  const inputs = Array.from(el('bpForm').elements).filter(e => !e.disabled);
+  inputs.forEach(e => { e.disabled = true; });
+  try {
+    const saved = await serialized(STORAGE_KEY, () => {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw !== expected && !options.append) return null;
+      const previous = raw === expected && !raw ? entries.slice() : readLog(raw);
+      const next = transform(previous);
+      if (!next) return null;
+      const clean = BPCore.sortDesc(next);
+      const revision = (parseStored(raw)?.revision || 0) + 1;
+      const text = JSON.stringify({schemaVersion:BPCore.SCHEMA_VERSION, initialized:true, revision, entries:clean});
+      localStorage.setItem(STORAGE_KEY, text);
+      return {text, previous, clean, revision};
+    });
+    if (!saved) return warnUser('conflict');
+    snapshot = saved.text;
+    entries = saved.clean;
+    el('formError').hidden = true;
+    if (options.reset) resetForm();
+    renderAll();
+    if (el('reportDialog').open) syncReportPreview();
+    if (options.after) await options.after();
+    if (message) {
+      showToast(message, {onUndo: () => changeLog(() => saved.previous, null, {after:options.onRestore})});
     }
   } catch {
-    // Fall back to sample data on corrupt JSON without crashing.
-  }
-  entries = BPCore.createSampleEntries(new Date());
-}
-
-function saveState() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      schemaVersion: BPCore.SCHEMA_VERSION,
-      initialized: true,
-      entries
-    }));
-    return true;
-  } catch {
-    showToast(t('errStorage'), { durationMs: 3600 });
-    return false;
+    warnUser('errStorage');
+  } finally {
+    inputs.forEach(e => { e.disabled = false; });
+    saving = false;
   }
 }
 
+function readProfile() {
+  const parsed = parseStored(localStorage.getItem(PROFILE_KEY));
+  return {
+    name: typeof parsed?.name === 'string' ? parsed.name.slice(0, BPCore.LIMITS.profileMax) : '',
+    note: typeof parsed?.note === 'string' ? parsed.note.slice(0, BPCore.LIMITS.noteMax) : '',
+    revision: parsed?.revision || 0
+  };
+}
 function loadProfile() {
   try {
-    const raw = localStorage.getItem(PROFILE_KEY);
-    if (!raw) return;
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === 'object') {
-      profile = {
-        name: typeof parsed.name === 'string' ? parsed.name.slice(0, BPCore.LIMITS.profileMax) : '',
-        note: typeof parsed.note === 'string' ? parsed.note.slice(0, BPCore.LIMITS.noteMax) : ''
-      };
-    }
-  } catch {}
+    const {name, note} = readProfile();
+    profile = {name, note};
+  } catch { warnUser('errStorage'); }
+}
+function saveProfile(field, value, previous) {
+  profileWrites++;
+  profileTail = profileTail.then(async () => {
+    const saved = await serialized(PROFILE_KEY, () => {
+      const remote = readProfile();
+      if (remote[field] !== previous && remote[field] !== value) return null;
+      remote[field] = value;
+      remote.revision++;
+      try { localStorage.setItem(PROFILE_KEY, JSON.stringify(remote)); }
+      catch (error) { throw new Error('Profile unavailable', { cause:error }); }
+      return remote;
+    });
+    if (!saved) warnUser('conflict');
+  }).catch(() => warnUser('errStorage')).finally(() => { profileWrites--; });
+  return profileTail;
 }
 
-function saveProfile() {
-  try {
-    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
-  } catch {}
-}
 
 // Language setup inside Help dialog (R100).
 const languageSelect = el('language');
@@ -324,33 +411,12 @@ el('bpForm').onsubmit = event => {
   }
   errBox.hidden = true;
 
-  if (editingId) {
-    const prev = entries.slice();
-    entries = BPCore.sortDesc(entries.map(e => e.id === editingId ? result.entry : e));
-    saveState();
-    resetForm();
-    renderAll();
-    showToast(t('updatedToast'), {
-      onUndo: () => {
-        entries = prev;
-        saveState();
-        renderAll();
-      }
-    });
-  } else {
-    const addedId = result.entry.id;
-    entries = BPCore.sortDesc([result.entry, ...entries]);
-    saveState();
-    resetForm();
-    renderAll();
-    showToast(t('savedToast'), {
-      onUndo: () => {
-        entries = entries.filter(e => e.id !== addedId);
-        saveState();
-        renderAll();
-      }
-    });
-  }
+  const id = editingId;
+  changeLog(list => {
+    if (id) return list.some(e => e.id === id)
+      ? list.map(e => e.id === id ? result.entry : e) : null;
+    return list.some(e => e.id === result.entry.id) ? null : [result.entry, ...list];
+  }, t(id ? 'updatedToast' : 'savedToast'), {append:!id, reset:true});
 };
 
 function startEdit(entryId) {
@@ -375,51 +441,15 @@ function startEdit(entryId) {
 }
 
 function deleteEntry(entryId) {
-  const idx = entries.findIndex(e => e.id === entryId);
-  if (idx === -1) return;
-  const removed = entries[idx];
-  entries = entries.filter(e => e.id !== entryId);
-  if (editingId === entryId) resetForm();
-  saveState();
-  renderAll();
-  showToast(t('deletedToast'), {
-    onUndo: () => {
-      entries = BPCore.sortDesc([...entries, removed]);
-      saveState();
-      renderAll();
-    }
-  });
+  changeLog(list => list.filter(e => e.id !== entryId), t('deletedToast'), {reset:editingId === entryId});
 }
 
-// Sample banner & data controls.
-el('clearSampleBtn').onclick = () => {
-  const prev = entries.slice();
-  entries = entries.filter(e => !e.sample);
-  saveState();
-  renderAll();
-  showToast(t('clearedSampleToast'), {
-    onUndo: () => {
-      entries = prev;
-      saveState();
-      renderAll();
-    }
-  });
-};
+el('clearSampleBtn').onclick = () =>
+  changeLog(list => list.filter(e => !e.sample), t('clearedSampleToast'));
 
 el('loadSampleBtn').onclick = () => {
-  const prev = entries.slice();
-  const sample = BPCore.createSampleEntries(new Date());
-  const nonSample = entries.filter(e => !e.sample);
-  entries = BPCore.sortDesc([...nonSample, ...sample]);
-  saveState();
-  renderAll();
-  showToast(t('sampleLoadedToast'), {
-    onUndo: () => {
-      entries = prev;
-      saveState();
-      renderAll();
-    }
-  });
+  changeLog(list => [...list.filter(e => !e.sample), ...BPCore.createSampleEntries(new Date())],
+    t('sampleLoadedToast'));
 };
 
 el('clearAllBtn').onclick = () => {
@@ -436,18 +466,7 @@ el('clearAllBtn').onclick = () => {
   clearTimeout(clearAllTimer);
   clearAllArmed = false;
   el('clearAllBtn').textContent = t('clearAllData');
-  const prev = entries.slice();
-  entries = [];
-  resetForm();
-  saveState();
-  renderAll();
-  showToast(t('allClearedToast'), {
-    onUndo: () => {
-      entries = prev;
-      saveState();
-      renderAll();
-    }
-  });
+  changeLog(() => [], t('allClearedToast'), {reset:true});
 };
 
 // Range switcher.
@@ -786,8 +805,9 @@ el('printBtn').onclick = () => {
 
 for (const [id, field] of [['reportNameInput', 'name'], ['reportNoteInput', 'note']]) {
   el(id).addEventListener('input', () => {
+    const previous = profile[field];
     profile[field] = el(id).value.trim();
-    saveProfile();
+    saveProfile(field, profile[field], previous);
     syncReportPreview();
   });
 }
@@ -834,29 +854,28 @@ el('importJsonInput').onchange = async () => {
       showToast(t(res.error || 'errImportFormat'), { durationMs: 3200 });
       return;
     }
-    const prev = entries.slice();
-    const prevProfile = { ...profile };
-    const map = new Map();
-    for (const e of entries) map.set(e.id, e);
-    for (const e of res.entries) map.set(e.id, e);
-    entries = BPCore.sortDesc([...map.values()]);
-    if (res.profile.name && !profile.name) profile.name = res.profile.name;
-    if (res.profile.note && !profile.note) profile.note = res.profile.note;
-    saveProfile();
-    saveState();
-    renderAll();
-    const msg = res.skipped
-      ? t('importSkippedToast', { n: res.entries.length, s: res.skipped })
-      : t('importSuccessToast', { n: res.entries.length });
-    showToast(msg, {
-      onUndo: () => {
-        entries = prev;
-        profile = prevProfile;
-        saveProfile();
-        saveState();
-        renderAll();
+    const incoming = res.entries;
+    const addedFields = ['name','note'].filter(f => !profile[f] && res.profile[f]);
+    const updateProfile = async restore => {
+      for (const field of addedFields) {
+        const before = restore ? res.profile[field] : '';
+        if (profile[field] !== before) continue;
+        profile[field] = restore ? '' : res.profile[field];
+        await saveProfile(field, profile[field], before);
       }
-    });
+    };
+    const msg = res.skipped
+      ? t('importSkippedToast', { n: incoming.length, s: res.skipped })
+      : t('importSuccessToast', { n: incoming.length });
+    await changeLog(list => {
+      const map = new Map(list.map(e => [e.id, e]));
+      for (const e of incoming) {
+        if (map.has(e.id) && JSON.stringify(map.get(e.id)) !== JSON.stringify(e)) return null;
+        map.set(e.id, e);
+      }
+      return [...map.values()];
+    }, msg, {after:() => updateProfile(false), onRestore:() => updateProfile(true), reset:!!editingId});
+
   } catch {
     showToast(t('errImportFormat'), { durationMs: 3200 });
   }

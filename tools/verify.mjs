@@ -155,7 +155,7 @@ test('opening and worker replacement keep the installed release until a manual r
 });
 
 test('only a click checks for updates and dirty form prevents a reload', async () => {
-  for (const busy of [false, true]) {
+  for (const busy of [false, true, 'missing', 'throws']) {
     let checks = 0, reloads = 0;
     const hint = { dataset: { text: 'browserUpdates' } };
     const elements = {
@@ -175,7 +175,11 @@ test('only a click checks for updates and dirty form prevents a reload', async (
     };
     const navigator = { standalone: true, serviceWorker: { controller: active, register: async () => ({}), ready: Promise.resolve({ active }) } };
     runInNewContext(read('site.js'), {
-      document, navigator, messages, RELEASE: 'v009', isFormDirty: () => busy,
+      document, navigator, messages, RELEASE: 'v009',
+      isFormDirty: busy === 'missing' ? undefined : () => {
+        if (busy === 'throws') throw Error('unavailable');
+        return busy;
+      },
       matchLanguage: () => null, URLSearchParams, MessageChannel, setTimeout, clearTimeout,
       location: { protocol: 'https:', search: '', reload: () => reloads++ }
     });

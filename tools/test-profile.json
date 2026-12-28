@@ -1,0 +1,462 @@
+{
+  "schemaVersion": 1,
+  "device": "general",
+  "status": "confirmed",
+  "checkedVersion": "v002",
+  "sources": [
+    {
+      "id": "project",
+      "source": "AGENTS.md",
+      "section": "本專案特有需求與例外",
+      "scope": "個人手動紀錄與回診報表",
+      "reason": "雙語 Beta，英文回退，個資不入網址，範例須可辨識",
+      "kind": "approved",
+      "version": "2026-12-26"
+    },
+    {
+      "id": "decision",
+      "source": "docs/KNOWLEDGE.md",
+      "section": "第一層、第二層",
+      "scope": "時段等權、個人資料與範例、離線",
+      "reason": "常用記錄、低頻備份與錯誤復原，測跨頁、時區與小數，未確認輸入不影響既存統計",
+      "kind": "approved",
+      "version": "2026-12-26"
+    },
+    {
+      "id": "usage",
+      "source": "docs/HANDOFF.md",
+      "section": "目標與使用情境、本機預覽",
+      "scope": "全裝置，手機優先",
+      "reason": "居家重複記錄與回診出示，觸控、鍵盤、縮放、列印和安裝分開，無感測器、無多人協作",
+      "kind": "approved",
+      "version": "2026-12-26"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "log",
+      "name": "新增、修訂、刪除、復原與多頁同步，雙語及無效輸入",
+      "sources": [
+        "project",
+        "decision",
+        "usage"
+      ],
+      "environments": [
+        {
+          "id": "phone",
+          "level": "primary",
+          "mobile": true,
+          "orientation": "portrait",
+          "css": {
+            "min": [
+              320,
+              568
+            ],
+            "sample": [
+              390,
+              844
+            ],
+            "max": [
+              1024,
+              1366
+            ]
+          },
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "讀寫、核對來源及操作無遮擋",
+          "fallback": "保留文字和本機檔案操作",
+          "reason": "手機日常讀寫與平板旋轉"
+        },
+        {
+          "id": "landscape",
+          "level": "primary",
+          "mobile": true,
+          "orientation": "landscape",
+          "css": {
+            "min": [
+              568,
+              320
+            ],
+            "sample": [
+              844,
+              390
+            ],
+            "max": [
+              1366,
+              1024
+            ]
+          },
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "讀寫、核對來源及操作無遮擋",
+          "fallback": "保留文字和本機檔案操作",
+          "reason": "手機日常讀寫與平板旋轉"
+        },
+        {
+          "id": "desktop",
+          "level": "primary",
+          "mobile": false,
+          "orientation": "any",
+          "css": {
+            "min": [
+              800,
+              600
+            ],
+            "sample": [
+              1280,
+              800
+            ],
+            "max": [
+              1920,
+              1080
+            ]
+          },
+          "inputs": [
+            "keyboard",
+            "pointer"
+          ],
+          "hardware": [],
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "讀寫、核對來源及操作無遮擋",
+          "fallback": "保留文字和本機檔案操作",
+          "reason": "鍵盤輸入和報表核對"
+        }
+      ]
+    },
+    {
+      "id": "analysis",
+      "name": "範例、私人紀錄、週摘要、趨勢、報表預覽與列印樣式",
+      "sources": [
+        "project",
+        "decision",
+        "usage"
+      ],
+      "environments": [
+        {
+          "id": "phone",
+          "level": "primary",
+          "mobile": true,
+          "orientation": "portrait",
+          "css": {
+            "min": [
+              320,
+              568
+            ],
+            "sample": [
+              390,
+              844
+            ],
+            "max": [
+              1024,
+              1366
+            ]
+          },
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "讀寫、核對來源及操作無遮擋",
+          "fallback": "保留文字和本機檔案操作",
+          "reason": "手機日常讀寫與平板旋轉"
+        },
+        {
+          "id": "landscape",
+          "level": "primary",
+          "mobile": true,
+          "orientation": "landscape",
+          "css": {
+            "min": [
+              568,
+              320
+            ],
+            "sample": [
+              844,
+              390
+            ],
+            "max": [
+              1366,
+              1024
+            ]
+          },
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "讀寫、核對來源及操作無遮擋",
+          "fallback": "保留文字和本機檔案操作",
+          "reason": "手機日常讀寫與平板旋轉"
+        },
+        {
+          "id": "desktop",
+          "level": "primary",
+          "mobile": false,
+          "orientation": "any",
+          "css": {
+            "min": [
+              800,
+              600
+            ],
+            "sample": [
+              1280,
+              800
+            ],
+            "max": [
+              1920,
+              1080
+            ]
+          },
+          "inputs": [
+            "keyboard",
+            "pointer"
+          ],
+          "hardware": [],
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "讀寫、核對來源及操作無遮擋",
+          "fallback": "保留文字和本機檔案操作",
+          "reason": "鍵盤輸入和報表核對"
+        }
+      ]
+    },
+    {
+      "id": "backup",
+      "name": "說明、網站分享、單檔、JSON、CSV 和還原",
+      "sources": [
+        "project",
+        "decision",
+        "usage"
+      ],
+      "environments": [
+        {
+          "id": "phone",
+          "level": "primary",
+          "mobile": true,
+          "orientation": "portrait",
+          "css": {
+            "min": [
+              320,
+              568
+            ],
+            "sample": [
+              390,
+              844
+            ],
+            "max": [
+              1024,
+              1366
+            ]
+          },
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "讀寫、核對來源及操作無遮擋",
+          "fallback": "保留文字和本機檔案操作",
+          "reason": "手機日常讀寫與平板旋轉"
+        },
+        {
+          "id": "landscape",
+          "level": "primary",
+          "mobile": true,
+          "orientation": "landscape",
+          "css": {
+            "min": [
+              568,
+              320
+            ],
+            "sample": [
+              844,
+              390
+            ],
+            "max": [
+              1366,
+              1024
+            ]
+          },
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "讀寫、核對來源及操作無遮擋",
+          "fallback": "保留文字和本機檔案操作",
+          "reason": "手機日常讀寫與平板旋轉"
+        },
+        {
+          "id": "desktop",
+          "level": "primary",
+          "mobile": false,
+          "orientation": "any",
+          "css": {
+            "min": [
+              800,
+              600
+            ],
+            "sample": [
+              1280,
+              800
+            ],
+            "max": [
+              1920,
+              1080
+            ]
+          },
+          "inputs": [
+            "keyboard",
+            "pointer"
+          ],
+          "hardware": [],
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "讀寫、核對來源及操作無遮擋",
+          "fallback": "保留文字和本機檔案操作",
+          "reason": "鍵盤輸入和報表核對"
+        }
+      ]
+    },
+    {
+      "id": "hardware",
+      "name": "安裝與實體操作",
+      "sources": [
+        "usage",
+        "project"
+      ],
+      "environments": [
+        {
+          "id": "phone",
+          "level": "primary",
+          "mobile": true,
+          "orientation": "portrait",
+          "css": {
+            "min": [
+              320,
+              568
+            ],
+            "sample": [
+              390,
+              844
+            ],
+            "max": [
+              1024,
+              1366
+            ]
+          },
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [
+            "mobile-device"
+          ],
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "安裝、軟鍵盤與安全區操作",
+          "fallback": "瀏覽器手動輸入，備份檔可用",
+          "reason": "手機日常讀寫與平板旋轉"
+        },
+        {
+          "id": "landscape",
+          "level": "primary",
+          "mobile": true,
+          "orientation": "landscape",
+          "css": {
+            "min": [
+              568,
+              320
+            ],
+            "sample": [
+              844,
+              390
+            ],
+            "max": [
+              1366,
+              1024
+            ]
+          },
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [
+            "mobile-device"
+          ],
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "安裝、軟鍵盤與安全區操作",
+          "fallback": "瀏覽器手動輸入，備份檔可用",
+          "reason": "手機日常讀寫與平板旋轉"
+        },
+        {
+          "id": "desktop",
+          "level": "primary",
+          "mobile": false,
+          "orientation": "any",
+          "css": {
+            "min": [
+              800,
+              600
+            ],
+            "sample": [
+              1280,
+              800
+            ],
+            "max": [
+              1920,
+              1080
+            ]
+          },
+          "inputs": [
+            "keyboard",
+            "pointer"
+          ],
+          "hardware": [
+            "printer"
+          ],
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "A4 和 Letter 紙張內容完整",
+          "fallback": "保留報表預覽和 PDF",
+          "reason": "回診紙本"
+        }
+      ]
+    }
+  ]
+}
